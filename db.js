@@ -1,0 +1,147 @@
+/* Payment Control – cloud storage on Supabase.
+   Gives the screens the same small API they used before:
+   db.collection(name).onSnapshot(cb, onError), db.doc('coll/id').set/update/delete/onSnapshot.
+   All rows live in one table, pc_docs, and Row Level Security keeps each person's rows to themselves. */
+const PCDB = (() => {
+  const T = 'pc_docs';
+  const COLLS = ['payees', 'clients', 'moves', 'settings'];
+
+  const wrapErr = e => {
+    const m = (e && (e.message || e.error_description)) || String(e);
+    const x = new Error(m);
+    x.code = /fetch|network|timeout|offline|load failed/i.test(m) ? 'unavailable' : (e && e.code) || 'error';
+    return x;
+  };
+
+  function make(sb, uid) {
+    const cache = Object.fromEntries(COLLS.map(c => [c, new Map()]));
+    const subs = Object.fromEntries(COLLS.map(c => [c, new Set()]));
+    const docSubs = new Map();
+    let ready = false, loading = null;
+
+    const snapOf = c => ({ docs: [...cache[c]].map(([id, d]) => ({ id, data: () => d })), metadata: { fromCache: !ready } });
+    function emit(c) {
+      if (!cache[c]) return;
+      const s = snapOf(c);
+      subs[c].forEach(l => { try { l.cb(s) } catch (e) { console.error(e) } });
+      for (const [p, set] of docSubs) {
+        const [pc, id] = p.split('/');
+        if (pc !== c) continue;
+        const d = cache[c].get(id);
+        set.forEach(l => { try { l.cb({ exists: !!d, data: () => d }) } catch (e) { console.error(e) } });
+      }
+    }
+    const put = (c, id, d) => { if (!cache[c]) return; d == null ? cache[c].delete(id) : cache[c].set(id, d) };
+    const fail = e => { COLLS.forEach(c => subs[c].forEach(l => l.eb && l.eb(e))); docSubs.forEach(s => s.forEach(l => l.eb && l.eb(e))) };
+
+    async function load() {
+      if (loading) return loading;
+      loading = (async () => {
+        const rows = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await sb.from(T).select('coll,id,data').eq('owner', uid).order('coll').order('id').range(from, from + 999);
+          if (error) throw wrapErr(error);
+          rows.push(...data);
+          if (data.length < 1000) break;
+        }
+        COLLS.forEach(c => cache[c].clear());
+        rows.forEach(r => put(r.coll, r.id, r.data));
+        ready = true;
+        COLLS.forEach(emit);
+      })();
+      try { await loading } catch (e) { fail(e) } finally { loading = null }
+    }
+
+    // Live changes from other devices. Deletes are listened to without a filter,
+    // because Supabase does not filter delete events; their owner is checked here.
+    const onChange = p => {
+      const del = p.eventType === 'DELETE';
+      const r = del ? p.old : p.new;
+      if (!r || r.owner !== uid || !cache[r.coll]) return;
+      put(r.coll, r.id, del ? null : r.data);
+      emit(r.coll);
+    };
+    let wasLive = false;
+    sb.channel('pc-' + uid)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: T, filter: 'owner=eq.' + uid }, onChange)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: T, filter: 'owner=eq.' + uid }, onChange)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: T }, onChange)
+      .subscribe(st => { if (st === 'SUBSCRIBED') { if (wasLive) load(); wasLive = true } });
+    // Catch up after the phone was asleep or offline.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ready) load() });
+    window.addEventListener('online', () => { if (ready) load() });
+
+    load();
+
+    async function upsert(c, id, d) {
+      const { error } = await sb.from(T).upsert({ owner: uid, coll: c, id, data: d, updated_at: new Date().toISOString() });
+      if (error) throw wrapErr(error);
+      put(c, id, d); emit(c);
+    }
+    const split = path => { const i = path.indexOf('/'); return [path.slice(0, i), path.slice(i + 1)] };
+
+    return {
+      collection(c) {
+        return {
+          onSnapshot(cb, eb) {
+            const l = { cb, eb }; subs[c].add(l);
+            if (ready) cb(snapOf(c));
+            return () => subs[c].delete(l);
+          }
+        };
+      },
+      doc(path) {
+        const [c, id] = split(path);
+        return {
+          set: d => upsert(c, id, d),
+          update: p => upsert(c, id, { ...(cache[c].get(id) || {}), ...p }),
+          async delete() {
+            const { error } = await sb.from(T).delete().eq('owner', uid).eq('coll', c).eq('id', id);
+            if (error) throw wrapErr(error);
+            put(c, id, null); emit(c);
+          },
+          onSnapshot(cb, eb) {
+            const l = { cb, eb };
+            if (!docSubs.has(path)) docSubs.set(path, new Set());
+            docSubs.get(path).add(l);
+            if (ready) { const d = cache[c].get(id); cb({ exists: !!d, data: () => d }) }
+            return () => docSubs.get(path).delete(l);
+          }
+        };
+      },
+      // Backup and import, in the same file format as payment-control-start-data.json.
+      exportAll() {
+        return { format: 'payment-control-v1', exported: new Date().toISOString(),
+          collections: Object.fromEntries(COLLS.map(c => [c, Object.fromEntries(cache[c])])) };
+      },
+      counts() { return Object.fromEntries(COLLS.map(c => [c, cache[c].size])) },
+      async importAll(file) {
+        const rows = [];
+        for (const c of COLLS) for (const [id, d] of Object.entries(file.collections[c] || {}))
+          rows.push({ owner: uid, coll: c, id, data: d, updated_at: new Date().toISOString() });
+        for (let i = 0; i < rows.length; i += 500) {
+          const { error } = await sb.from(T).upsert(rows.slice(i, i + 500));
+          if (error) throw wrapErr(error);
+        }
+        await load();
+        return rows.length;
+      }
+    };
+  }
+
+  // Reads and checks a file made by exportAll (or the starting-data file).
+  function parseFile(text) {
+    let f;
+    try { f = JSON.parse(text) } catch { throw new Error('This file is not a Payment Control data file.') }
+    if (!f || f.format !== 'payment-control-v1' || typeof f.collections !== 'object') throw new Error('This file is not a Payment Control data file.');
+    for (const c of Object.keys(f.collections)) {
+      if (!COLLS.includes(c)) throw new Error('Unknown section in file: ' + c);
+      for (const [id, d] of Object.entries(f.collections[c])) {
+        if (!/^[\w-]{1,64}$/.test(id) || !d || typeof d !== 'object') throw new Error('Damaged entry in file (' + c + ').');
+      }
+    }
+    return f;
+  }
+
+  return { make, parseFile, COLLS };
+})();
