@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ff4a1c">
+<meta name="theme-color" content="#0a0e1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payments">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,8 +20,8 @@
 --glass:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.06));--glass2:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.1));
 --edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.12));--line:light-dark(rgba(15,20,32,.09),rgba(255,255,255,.09));
 --shadow:light-dark(0 10px 30px rgba(30,40,70,.10),0 10px 40px rgba(0,0,0,.35));
---acc:#ff4a1c;--amber:#ffad1f;--teal:#16b3a3;--blue:#3b82f6;--pink:#e84d8a;--grey:light-dark(#b8bfcc,#4a5266);
---b1:light-dark(rgba(255,74,28,.28),rgba(255,74,28,.30));--b2:light-dark(rgba(22,179,163,.25),rgba(22,179,163,.22));--b3:light-dark(rgba(59,130,246,.22),rgba(59,130,246,.24))}
+--acc:#ff7a59;--amber:#f5b942;--teal:#34d399;--blue:#60a5fa;--pink:#f472b6;--grey:light-dark(#b8bfcc,#4a5266);
+--b1:light-dark(rgba(255,122,89,.28),rgba(255,122,89,.30));--b2:light-dark(rgba(52,211,153,.25),rgba(52,211,153,.22));--b3:light-dark(rgba(96,165,250,.22),rgba(96,165,250,.24))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
@@ -39,7 +39,7 @@ header p{margin:6px 0 0;color:var(--mute)}
 button,input,select,textarea{font:inherit;font-size:16px}
 button{cursor:pointer;border:1px solid var(--line);background:var(--glass2);color:var(--ink);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
 button:hover{border-color:var(--mute)}
-button.pri{background:linear-gradient(135deg,#ff6a3d,#ff4a1c);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(255,74,28,.35)}
+button.pri{background:linear-gradient(135deg,#ff9a7a,#ff7a59);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(255,122,89,.35)}
 button.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--glass2);color:var(--ink)}
@@ -54,7 +54,7 @@ main.wrap{padding-bottom:60px}
 .kpi b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-weight:800;font-size:clamp(28px,3vw,40px);line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .kpi>*{position:relative}.kpi .dot{position:absolute;right:-40px;bottom:-50px;width:110px;height:110px;border-radius:50%;filter:blur(18px);opacity:.35;pointer-events:none}
-.kpi.hot{background:linear-gradient(140deg,rgba(255,106,61,.95),rgba(255,74,28,.92));color:#fff;border-color:rgba(255,255,255,.35)}
+.kpi.hot{background:linear-gradient(140deg,rgba(255,106,61,.95),rgba(255,122,89,.92));color:#fff;border-color:rgba(255,255,255,.35)}
 .kpi.hot span,.kpi.hot small{color:rgba(255,255,255,.85)}
 .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:12px}
 .chip{padding:12px 16px;border-radius:16px}
@@ -101,10 +101,10 @@ main.wrap{padding-bottom:60px}
 .name{font-weight:700;cursor:pointer;background:none;border:0;padding:0;min-height:0;text-align:start;color:inherit;border-radius:4px;box-shadow:none}
 .name:hover{text-decoration:underline}
 .desc{display:block;font-size:13px;color:var(--mute);font-weight:400}
-.tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;background:rgba(255,74,28,.14);color:light-dark(#c2340f,#ff8a66);margin-top:3px}
+.tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;background:rgba(255,122,89,.14);color:light-dark(#c2340f,#ff8a66);margin-top:3px}
 .bal b{font-size:17px}
 .meter{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
-.meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#ffad1f,#ff4a1c)}
+.meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f5b942,#ff7a59)}
 .acts{display:flex;gap:6px}
 .zero{opacity:.55}
 .mini{display:none;font-size:13px;color:var(--mute)}
@@ -115,7 +115,7 @@ main.wrap{padding-bottom:60px}
 .crow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .crow:last-child{border-bottom:0}
 .prog{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
-.prog i{display:block;height:100%;background:linear-gradient(90deg,#16b3a3,#3b82f6);border-radius:5px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,#34d399,#60a5fa);border-radius:5px}
 .crow .nums{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .crow .nums b{color:var(--ink)}
 /* activity */
@@ -124,8 +124,8 @@ main.wrap{padding-bottom:60px}
 .act div:last-child{border-bottom:0}
 .k{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
 .k.update{background:rgba(255,173,31,.2);color:light-dark(#9a6200,#ffc55c)}
-.k.paid{background:rgba(255,74,28,.16);color:light-dark(#c2340f,#ff8a66)}
-.k.collected{background:rgba(22,179,163,.18);color:light-dark(#0b7a6f,#4fd6c7)}
+.k.paid{background:rgba(255,122,89,.16);color:light-dark(#c2340f,#ff8a66)}
+.k.collected{background:rgba(52,211,153,.18);color:light-dark(#0b7a6f,#4fd6c7)}
 .act span small{display:block;color:var(--mute);font-size:12px}
 /* dialog + toast */
 .ovl{position:fixed;inset:0;background:rgba(5,8,15,.45);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:none;align-items:flex-start;justify-content:center;padding:6vh 12px;z-index:20;overflow:auto}
@@ -142,7 +142,7 @@ main.wrap{padding-bottom:60px}
 .mnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mnav button{min-height:44px;min-width:44px;padding:0;border-radius:50%;font-size:22px;line-height:1}
 .mnav button:disabled{opacity:.3;cursor:default}
-.mtag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:rgba(22,179,163,.18);color:light-dark(#0b7a6f,#4fd6c7);margin-inline-start:8px;vertical-align:middle}
+.mtag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:rgba(52,211,153,.18);color:light-dark(#0b7a6f,#4fd6c7);margin-inline-start:8px;vertical-align:middle}
 .lay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--glass2);padding:3px;gap:3px}
 .lay button{border:0;border-radius:9px;min-height:38px;padding:0 12px;font-size:14px;background:transparent}
 .lay button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -174,6 +174,26 @@ body.tabs.qopen::after{content:"";position:fixed;inset:0;background:rgba(5,8,15,
 #acct .arow{display:flex;flex-wrap:wrap;gap:8px}
 .linkb{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:36px;padding:0;font-weight:500}
 body{padding-bottom:env(safe-area-inset-bottom)}
+
+/* ===== dark theme ===== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+--bg:#0a0e1a;--ink:#e9edf5;--mute:#8d97ad;
+--glass:#121829;--glass2:#1a2236;--edge:rgba(255,255,255,.07);--line:rgba(255,255,255,.07);
+--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px rgba(0,0,0,.35);--grey:#3a4560}
+body{background:radial-gradient(1100px 520px at 50% -12%,rgba(96,165,250,.10),transparent 70%),var(--bg);background-attachment:fixed}
+.glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.kpi{border-top:2px solid var(--c)}
+.kpi .dot{display:none}
+.kpi span{display:block}
+.kpi span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--c);box-shadow:0 0 10px var(--c);margin-inline-end:8px;vertical-align:.08em}
+.kpi.hot{background:linear-gradient(160deg,rgba(255,122,89,.20),rgba(255,122,89,.04) 55%,#121829);color:var(--ink);border-color:rgba(255,122,89,.30);border-top-color:var(--c)}
+.kpi.hot b{color:#ffb39e}
+.kpi.hot span,.kpi.hot small{color:var(--mute)}
+.chip{background:#10162a}
+button{background:var(--glass2)}
+button.pri{background:linear-gradient(135deg,#ff9a7a,#ff7a59);color:#1a0d08;box-shadow:0 6px 18px rgba(255,122,89,.25)}
+.dlg{background:#131a2c}
+input,select,textarea{background:#0f1526}
 </style>
 </head>
 <body class="tabs">
@@ -300,7 +320,7 @@ function calc(M){
  const ct={exp:0,got:0,rem:0};for(const c of C){ct.exp+=c.exp;ct.got+=c.got;ct.rem+=c.rem}
  return{P,C,t,ct};
 }
-const PAL=['#ff4a1c','#ffad1f','#16b3a3','#3b82f6','#e84d8a'];
+const PAL=['#ff7a59','#f5b942','#34d399','#60a5fa','#f472b6'];
 let wfData=null;
 function render(){
  const {P,C,t,ct}=calc();
@@ -308,12 +328,12 @@ function render(){
  $('sub').innerHTML='Payment control · amounts in '+esc(cur())+(M===thisMonth()?'<span class="mtag">Current month</span>':'');
  $('mPrev').disabled=M<=baseM();$('mNext').disabled=M>=thisMonth();
  const net=ct.got-t.paid,short=t.bal-net,after=short-ct.rem,pct=(t.open+t.chg)?Math.round(t.paid/(t.open+t.chg)*1000)/10:0;
- const big=[[M===thisMonth()?'Current outstanding':'Closing balance',t.bal,'Opening + updates − paid',1,null],['Paid',t.paid,pct+'% of total due',0,'#ff4a1c'],['Collected',ct.got,'From clients this month',0,'#16b3a3'],['Shortfall today',short,'Outstanding − net cash',0,'#ffad1f']];
- $('kpis').innerHTML=big.map(([l,v,n,h,c])=>`<div class="glass kpi${h?' hot':''}">${c?`<i class="dot" style="background:${c}"></i>`:''}<span>${esc(l)} (${esc(cur())})</span><b>${esc(fmt(v))}</b><small>${esc(n)}</small></div>`).join('');
+ const big=[[M===thisMonth()?'Current outstanding':'Closing balance',t.bal,'Opening + updates − paid',1,'#ff7a59'],['Paid',t.paid,pct+'% of total due',0,'#60a5fa'],['Collected',ct.got,'From clients this month',0,'#34d399'],['Shortfall today',short,'Outstanding − net cash',0,'#f5b942']];
+ $('kpis').innerHTML=big.map(([l,v,n,h,c])=>`<div class="glass kpi${h?' hot':''}" style="--c:${c||'#ff7a59'}"><span>${esc(l)} (${esc(cur())})</span><b>${esc(fmt(v))}</b><small>${esc(n)}</small></div>`).join('');
  const small=[['Opening (carried from '+mName(addM(M,-1)).split(' ')[0]+')',t.open],['New charges',t.chg],['Net cash',net],['Still to collect',ct.rem],['Shortfall after collections',after]];
  $('chips').innerHTML=small.map(([l,v])=>`<div class="glass chip"><span>${esc(l)}</span><b>${esc(fmt(v))}</b></div>`).join('');
  // waterfall
- wfData=[['Opening',t.open,0,'var(--grey)'],['+ Charges',t.chg,t.open,'#ffad1f'],['− Paid',-t.paid,t.open+t.chg,'#16b3a3'],['Outstanding',t.bal,0,'#ff4a1c']];
+ wfData=[['Opening',t.open,0,'var(--grey)'],['+ Charges',t.chg,t.open,'#f5b942'],['− Paid',-t.paid,t.open+t.chg,'#34d399'],['Outstanding',t.bal,0,'#ff7a59']];
  $('wfNote').textContent='Amounts in '+cur();
  drawWf();
  // donut
