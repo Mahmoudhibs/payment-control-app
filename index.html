@@ -197,7 +197,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
 header.wrap{padding-top:26px;padding-bottom:6px}
 .nav{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font-size:17px;margin-inline-end:auto}
-.brand svg{width:40px;height:40px;flex:none}
+.brand svg,.brand img{width:40px;height:40px;flex:none;border-radius:10px}
 .nav .tabbar{position:static;margin:0;padding:0;background:none;border:0;box-shadow:none;display:flex;gap:6px;flex:0 1 auto}
 .nav .tabbar button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:99px;min-height:42px;padding:0 20px;font-size:15px;font-weight:500}
 .nav .tabbar button[aria-selected=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
@@ -318,7 +318,7 @@ body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.view
 <body class="tabs">
 <header class="wrap">
  <div class="nav">
-  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#1c1917"/><rect x="8" y="17" width="4" height="7" rx="1.5" fill="#ff7a1a"/><rect x="14" y="12" width="4" height="12" rx="1.5" fill="#ff7a1a"/><rect x="20" y="8" width="4" height="16" rx="1.5" fill="#ffb37a"/></svg><b>Payment Control</b></div>
+  <div class="brand"><img src="icons/brand-96.png" alt="" width="40" height="40"><b>Payment Control</b></div>
   <nav class="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
   <div class="tools htools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
  </div>
