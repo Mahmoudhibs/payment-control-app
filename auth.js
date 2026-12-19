@@ -211,5 +211,7 @@ const PCAuth = (() => {
     $('aOut').addEventListener('click', async () => { busy($('aOut'), true); try { await sb.auth.signOut() } finally { location.reload() } });
   }
 
-  return { start, wireAcct };
+  function openImport() { openAcct(); setTimeout(() => { $('aImp').scrollIntoView({ block: 'center' }); $('aFile').click() }, 50) }
+  const isOwner = () => !!ws && ws.role === 'owner';
+  return { start, wireAcct, openImport, isOwner };
 })();

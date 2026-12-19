@@ -312,6 +312,7 @@ a.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;borde
 .wstag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#ffe6d5;color:#c2410c;white-space:nowrap}
 body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.viewonly #bSettings,body.viewonly .acts,body.viewonly [data-col]{display:none!important}
 @media(max-width:480px){.invform{grid-template-columns:minmax(0,1fr) auto}.invform input{grid-column:1/-1}.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow span{grid-column:1/-1}}
+.emptyb{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff3e8;border:2px solid #f2600c;border-radius:20px;padding:16px 18px;margin:0 0 16px}.emptyb div{display:grid;gap:4px;flex:1 1 260px}.emptyb b{font-size:17px}.emptyb span{font-size:14px;color:#5a524c}.emptyb button{font-size:16px;padding:12px 20px}
 </style>
 </head>
 <body class="tabs">
@@ -328,6 +329,7 @@ body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.view
 <main class="wrap">
  <div class="msg" id="msg">Loading your data…</div>
  <div data-tab="overview">
+ <div class="emptyb" id="emptyB" hidden><div><b>Your data is not loaded yet</b><span>Choose the file <i>payment-control-start-data.json</i> once. After that, every phone and computer you sign in on shows it.</span></div><button class="pri" id="bLoadData" type="button">Load my data file</button></div>
  <section class="strip" id="strip" aria-label="Key figures"></section>
  <div class="ov">
   <div class="col"><article class="card hero" id="cPay"></article><article class="card" id="cCli"></article></div>
@@ -748,6 +750,8 @@ let qPend=null;
 function restore(){if(qPend&&loaded){const q=qPend;qPend=null;setQt(q.t||'paid');$('qWho').value=q.who||'';$('qAmt').value=q.amt||'';$('qDate').value=q.date||today();$('qNote').value=q.note||'';quickFill()}
  if(!pending||!loaded)return;const {kind,ref,vals:v}=pending;pending=null;const x=S.payees.find(p=>p.id===ref)||S.clients.find(c=>c.id===ref);if(x)addMove(kind,ref,x.name||'(no name)',v)}
 $('dForm').addEventListener('input',snap);
+$('bLoadData').addEventListener('click',()=>PCAuth.openImport());
+setInterval(()=>{if(!db||!db.isReady)return;const n=db.counts();$('emptyB').hidden=!(db.isReady()&&PCAuth.isOwner()&&!n.payees&&!n.clients&&!n.moves)},700);
 
 setLay('tabs');
 {const h=window.claude?.hot,start=d=>{if(d&&d.kind)pending=d;if(d&&d.q)qPend=d.q};h?.ready?h.ready(start):start(h?.data??{})}

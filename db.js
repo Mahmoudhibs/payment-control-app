@@ -121,6 +121,7 @@ const PCDB = (() => {
           collections: Object.fromEntries(COLLS.map(c => [c, Object.fromEntries(cache[c])])) };
       },
       counts() { return Object.fromEntries(COLLS.map(c => [c, cache[c].size])) },
+      isReady() { return ready },
       async importAll(file) {
         if (ro) throw denied();
         const rows = [];
