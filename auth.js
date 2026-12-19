@@ -1,9 +1,10 @@
-/* Payment Control – connection, sign-in and account screen. */
+/* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
-  let sb = null, cfg = null, db = null, email = '';
+  let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
+  const appLink = () => location.origin + location.pathname;
 
   function readCfg() {
     // A setup link from another device: ...#cfg=<base64 JSON>
@@ -23,6 +24,28 @@ const PCAuth = (() => {
   }
   const busy = (b, on) => { b.disabled = on; b.dataset.t ??= b.textContent; b.textContent = on ? 'Please wait…' : b.dataset.t };
 
+  // Which data to show: your own, or data someone shared with you.
+  async function loadShares() {
+    const { data, error } = await sb.from('pc_members').select('owner,owner_email,role').eq('email', myEmail);
+    if (error) { teamReady = false; return [] }
+    teamReady = true;
+    return (data || []).filter(r => r.owner !== me.id);
+  }
+  function pickWorkspace() {
+    const saved = localStorage.getItem(WS_KEY);
+    const own = { owner: me.id, owner_email: myEmail, role: 'owner' };
+    if (saved === me.id) return own;
+    return shares.find(s => s.owner === saved) || shares[0] || own;
+  }
+  function markWorkspace() {
+    document.body.classList.toggle('viewonly', ws.role === 'view');
+    const b = document.querySelector('.brand');
+    let tag = $('wsTag');
+    if (ws.role === 'owner') { tag?.remove(); return }
+    if (!tag && b) { tag = document.createElement('span'); tag.id = 'wsTag'; tag.className = 'wstag'; b.appendChild(tag) }
+    if (tag) tag.textContent = 'Shared by ' + (ws.owner_email || 'another account') + (ws.role === 'view' ? ' · view only' : ' · can edit');
+  }
+
   function start() {
     return new Promise(resolve => {
       const go = async () => {
@@ -33,10 +56,13 @@ const PCAuth = (() => {
         let session = null;
         try { session = (await sb.auth.getSession()).data.session } catch {}
         if (!session) return step('gIn');
-        email = session.user.email || '';
+        me = session.user; myEmail = (me.email || '').toLowerCase();
         $('gate').classList.remove('on');
         sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload() });
-        db = PCDB.make(sb, session.user.id);
+        try { shares = await loadShares() } catch { shares = [] }
+        ws = pickWorkspace();
+        markWorkspace();
+        db = PCDB.make(sb, me.id, ws.owner, ws.role);
         resolve(db);
       };
 
@@ -55,7 +81,7 @@ const PCAuth = (() => {
         if (!em || pw.length < 8) return step('gIn', 'Enter your email and a password of at least 8 characters.');
         busy(b, true);
         try {
-          const r = up ? await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: location.origin + location.pathname } })
+          const r = up ? await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: appLink() } })
                        : await sb.auth.signInWithPassword({ email: em, password: pw });
           if (r.error) return step('gIn', r.error.message);
           if (!r.data.session) return step('gIn', 'Account created. Open the confirmation email Supabase sent you, then sign in here.');
@@ -72,21 +98,87 @@ const PCAuth = (() => {
 
   /* ---------- account screen ---------- */
   let pendingFile = null;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function counts() { const n = db.counts(); $('aNow').textContent = `Saved now: ${n.payees} payees, ${n.clients} clients, ${n.moves} entries.` }
+
   function openAcct() {
     if (!db) return;
-    const n = db.counts();
-    $('aWho').textContent = email ? 'Signed in as ' + email : 'Signed in';
-    $('aNow').textContent = `Saved now: ${n.payees} payees, ${n.clients} clients, ${n.moves} entries.`;
+    $('aWho').textContent = 'Signed in as ' + (me.email || '');
+    counts();
     $('aPrev').hidden = true; $('aMsg').textContent = ''; pendingFile = null; $('aFile').value = '';
+    $('aImp').hidden = ws.role === 'view';
+    // workspace switcher: only when someone shared their data with you
+    $('aWs').hidden = !shares.length;
+    if (shares.length) {
+      $('aWsSel').innerHTML = `<option value="${esc(me.id)}">My own data</option>` +
+        shares.map(s => `<option value="${esc(s.owner)}">Shared by ${esc(s.owner_email || 'another account')} (${s.role === 'view' ? 'view only' : 'can edit'})</option>`).join('');
+      $('aWsSel').value = ws.owner;
+    }
+    // team: only the owner of the data manages it
+    $('aTeam').hidden = ws.role !== 'owner';
+    $('aInvited').hidden = true;
+    if (ws.role === 'owner') loadTeam();
     $('acct').classList.add('on');
   }
   const closeAcct = () => $('acct').classList.remove('on');
+
+  async function loadTeam() {
+    if (!teamReady) { $('aMembers').innerHTML = '<p class="note">Team access is not switched on yet: run setup-team.sql once in Supabase, then reopen the app.</p>'; $('aInvForm').hidden = true; return }
+    $('aInvForm').hidden = false;
+    const { data, error } = await sb.from('pc_members').select('email,role').eq('owner', me.id).order('email');
+    if (error) { $('aMembers').innerHTML = '<p class="note">Could not load your team (' + esc(error.message) + ').</p>'; return }
+    $('aMembers').innerHTML = data.length ? data.map(m => `<div class="mrow"><span title="${esc(m.email)}">${esc(m.email)}</span>
+      <select data-role="${esc(m.email)}" aria-label="Access for ${esc(m.email)}"><option value="view"${m.role === 'view' ? ' selected' : ''}>View only</option><option value="edit"${m.role === 'edit' ? ' selected' : ''}>Can edit</option></select>
+      <button class="sm" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join('')
+      : '<p class="note">Nobody else has access yet.</p>';
+  }
+
+  function inviteText(email, role) {
+    return `You're invited to Payment Control.\n\n1. Open: ${appLink()}\n2. Tap "Create account" using this email: ${email}\n3. Confirm the email from Supabase, then sign in.\n\nYou'll ${role === 'view' ? 'be able to view' : 'be able to view and edit'} the payment data.`;
+  }
 
   function wireAcct() {
     $('bAcct').addEventListener('click', openAcct);
     $('aClose').addEventListener('click', closeAcct);
     $('acct').addEventListener('click', e => { if (e.target === $('acct')) closeAcct() });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('acct').classList.contains('on')) closeAcct() });
+    $('aWsSel').addEventListener('change', () => { localStorage.setItem(WS_KEY, $('aWsSel').value); location.reload() });
+
+    $('aInvForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const email = $('aInvEmail').value.trim().toLowerCase(), role = $('aInvRole').value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('aMsg').textContent = 'Enter a valid email address.'; return }
+      if (email === myEmail) { $('aMsg').textContent = 'That is your own email.'; return }
+      const b = $('aInvBtn'); busy(b, true);
+      try {
+        const { error } = await sb.from('pc_members').upsert({ owner: me.id, owner_email: myEmail, email, role });
+        if (error) { $('aMsg').textContent = 'Could not add this person (' + error.message + ').'; return }
+        $('aInvEmail').value = ''; $('aMsg').textContent = '';
+        const txt = inviteText(email, role);
+        $('aInvWho').textContent = email + ' now has access (' + (role === 'view' ? 'view only' : 'can edit') + '). Send them the invitation:';
+        $('aWa').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+        $('aCopyInv').dataset.txt = txt;
+        $('aInvited').hidden = false;
+        loadTeam();
+      } finally { busy(b, false) }
+    });
+    $('aCopyInv').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText($('aCopyInv').dataset.txt || ''); $('aMsg').textContent = 'Invitation copied. Paste it in any message.' }
+      catch { $('aMsg').textContent = $('aCopyInv').dataset.txt || '' }
+    });
+    $('aMembers').addEventListener('change', async e => {
+      const s = e.target.closest('select[data-role]'); if (!s) return;
+      const { error } = await sb.from('pc_members').upsert({ owner: me.id, owner_email: myEmail, email: s.dataset.role, role: s.value });
+      $('aMsg').textContent = error ? 'Could not change access (' + error.message + ').' : 'Access changed for ' + s.dataset.role + '.';
+    });
+    $('aMembers').addEventListener('click', async e => {
+      const b = e.target.closest('button[data-rm]'); if (!b) return;
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to remove'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Remove' } }, 4000); return }
+      const { error } = await sb.from('pc_members').delete().eq('owner', me.id).eq('email', b.dataset.rm);
+      $('aMsg').textContent = error ? 'Could not remove (' + error.message + ').' : b.dataset.rm + ' no longer has access.';
+      loadTeam();
+    });
+
     $('aFile').addEventListener('change', async () => {
       const f = $('aFile').files[0]; if (!f) return;
       try {
@@ -100,7 +192,7 @@ const PCAuth = (() => {
     $('aDoImport').addEventListener('click', async () => {
       if (!pendingFile) return;
       busy($('aDoImport'), true);
-      try { const n = await db.importAll(pendingFile); $('aMsg').textContent = `Imported ${n} items.`; $('aPrev').hidden = true; pendingFile = null; openAcctCounts() }
+      try { const n = await db.importAll(pendingFile); $('aMsg').textContent = `Imported ${n} items.`; $('aPrev').hidden = true; pendingFile = null; counts() }
       catch (e) { $('aMsg').textContent = 'Import failed: ' + e.message }
       finally { busy($('aDoImport'), false) }
     });
@@ -112,13 +204,12 @@ const PCAuth = (() => {
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     });
     $('aLink').addEventListener('click', async () => {
-      const link = location.origin + location.pathname + '#cfg=' + encodeURIComponent(btoa(JSON.stringify(cfg)));
+      const link = appLink() + '#cfg=' + encodeURIComponent(btoa(JSON.stringify(cfg)));
       try { await navigator.clipboard.writeText(link); $('aMsg').textContent = 'Setup link copied. Open it once on your other device; then sign in there.' }
       catch { $('aMsg').textContent = link }
     });
     $('aOut').addEventListener('click', async () => { busy($('aOut'), true); try { await sb.auth.signOut() } finally { location.reload() } });
   }
-  function openAcctCounts() { const n = db.counts(); $('aNow').textContent = `Saved now: ${n.payees} payees, ${n.clients} clients, ${n.moves} entries.` }
 
   return { start, wireAcct };
 })();

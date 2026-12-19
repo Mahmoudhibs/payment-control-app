@@ -13,7 +13,10 @@ const PCDB = (() => {
     return x;
   };
 
-  function make(sb, uid) {
+  // uid = the signed-in person; owner = whose data is shown; role = 'owner' | 'edit' | 'view'.
+  function make(sb, uid, owner = uid, role = 'owner') {
+    const ro = role === 'view';
+    const denied = () => { const x = new Error('View only'); x.code = 'invalid_argument'; return x };
     const cache = Object.fromEntries(COLLS.map(c => [c, new Map()]));
     const subs = Object.fromEntries(COLLS.map(c => [c, new Set()]));
     const docSubs = new Map();
@@ -39,7 +42,7 @@ const PCDB = (() => {
       loading = (async () => {
         const rows = [];
         for (let from = 0; ; from += 1000) {
-          const { data, error } = await sb.from(T).select('coll,id,data').eq('owner', uid).order('coll').order('id').range(from, from + 999);
+          const { data, error } = await sb.from(T).select('coll,id,data').eq('owner', owner).order('coll').order('id').range(from, from + 999);
           if (error) throw wrapErr(error);
           rows.push(...data);
           if (data.length < 1000) break;
@@ -57,14 +60,14 @@ const PCDB = (() => {
     const onChange = p => {
       const del = p.eventType === 'DELETE';
       const r = del ? p.old : p.new;
-      if (!r || r.owner !== uid || !cache[r.coll]) return;
+      if (!r || r.owner !== owner || !cache[r.coll]) return;
       put(r.coll, r.id, del ? null : r.data);
       emit(r.coll);
     };
     let wasLive = false;
-    sb.channel('pc-' + uid)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: T, filter: 'owner=eq.' + uid }, onChange)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: T, filter: 'owner=eq.' + uid }, onChange)
+    sb.channel('pc-' + owner)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: T, filter: 'owner=eq.' + owner }, onChange)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: T, filter: 'owner=eq.' + owner }, onChange)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: T }, onChange)
       .subscribe(st => { if (st === 'SUBSCRIBED') { if (wasLive) load(); wasLive = true } });
     // Catch up after the phone was asleep or offline.
@@ -74,7 +77,8 @@ const PCDB = (() => {
     load();
 
     async function upsert(c, id, d) {
-      const { error } = await sb.from(T).upsert({ owner: uid, coll: c, id, data: d, updated_at: new Date().toISOString() });
+      if (ro) throw denied();
+      const { error } = await sb.from(T).upsert({ owner, coll: c, id, data: d, updated_at: new Date().toISOString() });
       if (error) throw wrapErr(error);
       put(c, id, d); emit(c);
     }
@@ -96,8 +100,10 @@ const PCDB = (() => {
           set: d => upsert(c, id, d),
           update: p => upsert(c, id, { ...(cache[c].get(id) || {}), ...p }),
           async delete() {
-            const { error } = await sb.from(T).delete().eq('owner', uid).eq('coll', c).eq('id', id);
+            if (ro) throw denied();
+            const { data, error } = await sb.from(T).delete().eq('owner', owner).eq('coll', c).eq('id', id).select('id');
             if (error) throw wrapErr(error);
+            if (!data || !data.length) { if (cache[c].has(id)) { const x = new Error('Not allowed'); x.code = 'permission_denied'; throw x } }
             put(c, id, null); emit(c);
           },
           onSnapshot(cb, eb) {
@@ -116,9 +122,10 @@ const PCDB = (() => {
       },
       counts() { return Object.fromEntries(COLLS.map(c => [c, cache[c].size])) },
       async importAll(file) {
+        if (ro) throw denied();
         const rows = [];
         for (const c of COLLS) for (const [id, d] of Object.entries(file.collections[c] || {}))
-          rows.push({ owner: uid, coll: c, id, data: d, updated_at: new Date().toISOString() });
+          rows.push({ owner, coll: c, id, data: d, updated_at: new Date().toISOString() });
         for (let i = 0; i < rows.length; i += 500) {
           const { error } = await sb.from(T).upsert(rows.slice(i, i + 500));
           if (error) throw wrapErr(error);

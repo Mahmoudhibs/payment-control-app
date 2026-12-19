@@ -298,6 +298,20 @@ a.go{width:38px;height:38px;border-radius:50%;background:var(--dark);color:#fff;
 @media(max-width:1100px){.ov{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ov .gauge{grid-column:1/-1;order:-1}}
 @media(max-width:860px){.nav .tabbar{order:3;flex:1 1 100%}.nav .tabbar button{flex:1 1 0;padding:0 8px}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.sc:nth-child(3){border-inline-start:0}.sc:nth-child(n+3){border-top:1px solid rgba(255,255,255,.09)}}
 @media(max-width:640px){.ov{grid-template-columns:minmax(0,1fr)}.card{min-height:0;padding:18px;border-radius:22px}.big{font-size:42px}.sc{padding:14px}.sc b{font-size:22px}.htools{margin-inline-start:0}.brand{margin-inline-end:auto}.nav .tabbar button{font-size:14px;padding:0 4px;min-height:40px}.gh h2{font-size:22px}.trend{padding:18px 14px 8px}.trend h2{font-size:19px}}
+/* team */
+[hidden]{display:none!important}
+#acct .dlg{width:min(520px,100%)}
+.members{display:grid;gap:8px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px}
+.mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow select{width:auto;min-height:38px;font-size:14px}
+.invform{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+.invform select{width:auto}
+.invited{background:#fff4ea;border-radius:16px;padding:12px}
+a.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;text-decoration:none;color:#fff;background:#128c4a}
+.wstag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#ffe6d5;color:#c2410c;white-space:nowrap}
+body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.viewonly #bSettings,body.viewonly .acts,body.viewonly [data-col]{display:none!important}
+@media(max-width:480px){.invform{grid-template-columns:minmax(0,1fr) auto}.invform input{grid-column:1/-1}.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow span{grid-column:1/-1}}
 </style>
 </head>
 <body class="tabs">
@@ -389,9 +403,29 @@ a.go{width:38px;height:38px;border-radius:50%;background:var(--dark);color:#fff;
 </div></div>
 <div class="ovl" id="acct"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="aT">
  <h2 id="aT">Account</h2><div class="note" id="aWho"></div><div class="note" id="aNow"></div>
- <div class="sec"><strong>Import data file</strong>
+ <div class="sec" id="aWs" hidden><strong>Whose data to show</strong>
+  <select id="aWsSel" aria-label="Whose data to show"></select>
+ </div>
+ <div class="sec" id="aTeam" hidden><strong>Team</strong>
+  <p class="note">People you add here sign in with their own email and see your data.</p>
+  <div id="aMembers" class="members"></div>
+  <form id="aInvForm" class="invform" novalidate>
+   <input id="aInvEmail" type="email" inputmode="email" autocomplete="off" placeholder="Their email" aria-label="Email of the person to add">
+   <select id="aInvRole" aria-label="Access"><option value="view">View only</option><option value="edit">Can edit</option></select>
+   <button class="pri" id="aInvBtn" type="submit">Add</button>
+  </form>
+  <div id="aInvited" class="invited" hidden><p class="note" id="aInvWho"></p>
+   <div class="arow"><a class="wa" id="aWa" href="#" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a><button id="aCopyInv" type="button">Copy invitation</button></div>
+  </div>
+ </div>
+ <div class="sec" id="aImp"><strong>Import data file</strong>
   <input id="aFile" type="file" accept=".json,application/json">
   <div id="aPrev" hidden><p class="note" id="aPrevTxt"></p><div class="arow"><button class="pri" id="aDoImport" type="button">Import</button><button id="aNoImport" type="button">Cancel</button></div></div>
+ </div>
+ <div class="sec"><div class="arow"><button id="aBackup" type="button">Download backup</button><button id="aLink" type="button">Copy setup link for another device</button></div></div>
+ <div class="sec"><div class="arow"><button id="aOut" type="button">Sign out</button><button id="aClose" type="button" style="margin-inline-start:auto">Close</button></div></div>
+ <div class="gmsg" id="aMsg" role="status"></div>
+</div></div>
  </div>
  <div class="sec"><div class="arow"><button id="aBackup" type="button">Download backup</button><button id="aLink" type="button">Copy setup link for another device</button></div></div>
  <div class="sec"><div class="arow"><button id="aOut" type="button">Sign out</button><button id="aClose" type="button" style="margin-inline-start:auto">Close</button></div></div>
