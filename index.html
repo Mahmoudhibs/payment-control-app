@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0a0e1a">
+<meta name="theme-color" content="#efece6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Payments">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -175,41 +175,153 @@ body.tabs.qopen::after{content:"";position:fixed;inset:0;background:rgba(5,8,15,
 .linkb{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:36px;padding:0;font-weight:500}
 body{padding-bottom:env(safe-area-inset-bottom)}
 
-/* ===== dark theme ===== */
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
---bg:#0a0e1a;--ink:#e9edf5;--mute:#8d97ad;
---glass:#121829;--glass2:#1a2236;--edge:rgba(255,255,255,.07);--line:rgba(255,255,255,.07);
---shadow:0 1px 0 rgba(255,255,255,.04) inset,0 12px 32px rgba(0,0,0,.35);--grey:#3a4560}
-body{background:radial-gradient(1100px 520px at 50% -12%,rgba(96,165,250,.10),transparent 70%),var(--bg);background-attachment:fixed}
-.glass{-webkit-backdrop-filter:none;backdrop-filter:none}
-.kpi{border-top:2px solid var(--c)}
-.kpi .dot{display:none}
-.kpi span{display:block}
-.kpi span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--c);box-shadow:0 0 10px var(--c);margin-inline-end:8px;vertical-align:.08em}
-.kpi.hot{background:linear-gradient(160deg,rgba(255,122,89,.20),rgba(255,122,89,.04) 55%,#121829);color:var(--ink);border-color:rgba(255,122,89,.30);border-top-color:var(--c)}
-.kpi.hot b{color:#ffb39e}
-.kpi.hot span,.kpi.hot small{color:var(--mute)}
-.chip{background:#10162a}
-button{background:var(--glass2)}
-button.pri{background:linear-gradient(135deg,#ff9a7a,#ff7a59);color:#1a0d08;box-shadow:0 6px 18px rgba(255,122,89,.25)}
-.dlg{background:#131a2c}
-input,select,textarea{background:#0f1526}
+/* ===== light warm theme (orange accent, dark sections) ===== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;
+--bg:#efece6;--ink:#1c1917;--mute:#7a716a;--card:#fff;--dark:#1c1917;--sand:#f4f1ec;
+--glass:#fff;--glass2:#f6f3ee;--edge:rgba(28,25,23,.06);--line:rgba(28,25,23,.08);
+--shadow:0 1px 2px rgba(28,25,23,.04),0 10px 30px rgba(28,25,23,.06);
+--acc:#f2600c;--acc2:#ff9a4d;--grey:#d6cfc4}
+body{background:var(--bg);font-family:"Instrument Sans",system-ui,sans-serif}
+.glass,.card{background:var(--card);border:1px solid var(--edge);border-radius:26px;box-shadow:var(--shadow);-webkit-backdrop-filter:none;backdrop-filter:none;padding:22px}
+h1,h2{font-family:"Instrument Sans",system-ui,sans-serif;letter-spacing:-.02em}
+h2{font-size:19px;font-weight:600;margin:0}
+button{background:var(--card);border:1px solid var(--line);border-radius:99px;font-weight:600}
+button:hover{border-color:#c9c1b6}
+button.pri{background:var(--dark);color:#fff;border-color:var(--dark);box-shadow:0 6px 16px rgba(28,25,23,.18)}
+button.pri:hover{background:#2c2724}
+button.sm{border-radius:99px}
+input,select,textarea{background:var(--sand);border-color:transparent;border-radius:14px}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none}
+:focus-visible{outline:3px solid rgba(242,96,12,.45);outline-offset:2px}
+/* header */
+header.wrap{padding-top:26px;padding-bottom:6px}
+.nav{display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;margin-inline-end:auto}
+.brand svg{width:40px;height:40px;flex:none}
+.nav .tabbar{position:static;margin:0;padding:0;background:none;border:0;box-shadow:none;display:flex;gap:6px;flex:0 1 auto}
+.nav .tabbar button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:99px;min-height:42px;padding:0 20px;font-size:15px;font-weight:500}
+.nav .tabbar button[aria-selected=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.htools{margin-inline-start:auto}
+.htools button{min-height:42px}
+header .top{margin-top:22px;align-items:flex-end}
+header p#sub{margin:0 0 2px;font-size:14px}
+.mnav h1{font-size:clamp(30px,4vw,44px);font-weight:500;margin:0;line-height:1.1}
+.mnav button{background:var(--card);border:1px solid var(--line);min-height:40px;min-width:40px;font-size:20px}
+.mtag{background:var(--dark);color:#fff;font-weight:600;font-size:12px}
+main.wrap{padding-top:16px}
+/* dark key-figure strip */
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:radial-gradient(600px 220px at 0% 0%,rgba(242,96,12,.28),transparent 70%),var(--dark);color:#fff;border-radius:26px;padding:6px;box-shadow:0 14px 34px rgba(28,25,23,.22)}
+.sc{padding:18px 20px;border-inline-start:1px solid rgba(255,255,255,.09)}
+.sc:first-child{border-inline-start:0}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sh span{font-size:14px;color:rgba(255,255,255,.62)}
+.sh i{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.08);display:grid;place-items:center;flex:none}
+.sh i svg{width:16px;height:16px}
+.sc b{display:block;font-size:clamp(26px,2.6vw,34px);font-weight:600;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc b em{font-style:normal;font-size:.5em;font-weight:500;color:rgba(255,255,255,.5);margin-inline-start:4px}
+.sc small{display:block;font-size:13px;color:#ffb37a;margin-top:2px}
+/* overview grid */
+.ov{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.col{display:grid;gap:18px;align-content:stretch}
+.card{display:flex;flex-direction:column;min-height:236px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px;font-weight:500}
+a.go{width:38px;height:38px;border-radius:50%;background:var(--dark);color:#fff;display:grid;place-items:center;text-decoration:none;font-size:15px;flex:none}
+.big{font-family:"Instrument Sans",system-ui,sans-serif;font-size:52px;font-weight:600;letter-spacing:-.04em;line-height:1;margin-top:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big em{font-style:normal;font-size:20px;font-weight:500;color:var(--mute);letter-spacing:0;margin-inline-start:3px}
+.big small{font-size:18px;font-weight:500;color:var(--mute);margin-inline-end:4px;letter-spacing:0}
+.gap{display:inline-block;vertical-align:top;margin:8px 0 0 8px;font-size:12px;font-weight:600;letter-spacing:0;padding:2px 9px;border-radius:99px;background:#ffe6d5;color:#c2410c}
+.cf{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);margin-top:auto;padding-top:12px}
+.cf span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spark{width:100%;height:56px;margin-top:14px;display:block}
+.hero{background:linear-gradient(150deg,#8a4b3a 0%,#c46a3c 48%,#f2913f 100%);color:#fff;border:0}
+.hero .ch{color:#fff}.hero .big em{color:rgba(255,255,255,.7)}.hero .cf{color:rgba(255,255,255,.78)}
+.hero a.go{background:#fff;color:var(--dark)}
+.crows{display:grid;gap:9px;margin-top:14px}
+.crows div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:13px}
+.crows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crows b{font-weight:600;font-variant-numeric:tabular-nums}
+.crows i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--sand);overflow:hidden;display:block}
+.crows i s{display:block;height:100%;background:var(--dark);border-radius:3px}
+.blocks{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin-top:18px;height:34px}
+.blocks i{border-radius:5px;background:#f6e3d6}
+.blocks i.on{background:linear-gradient(180deg,#ff8a3d,#f2600c)}
+.blocks i.dk{background:var(--dark)}
+.bars2{display:grid;gap:12px;margin-top:16px}
+.bars2 div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:13px;color:var(--mute)}
+.bars2 b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.bars2 i{grid-column:1/-1;height:10px;border-radius:5px;background:var(--sand);overflow:hidden;display:block}
+.bars2 i s{display:block;height:100%;border-radius:5px;background:repeating-linear-gradient(90deg,#f2600c 0 6px,#ff8a3d 6px 8px)}
+/* gauge */
+.gauge{background:radial-gradient(70% 60% at 50% 62%,#ffe2c7 0%,#fff6ee 55%,#fff 80%);align-items:center;text-align:center}
+.gh{text-align:center}.gh h2{font-size:28px;font-weight:600}.gh p{margin:4px 0 0}
+#gauge{width:100%;max-width:440px;height:auto;display:block;margin:4px auto 0}
+#gauge .gl{font-size:10px;fill:var(--mute)}
+#gauge .g1{font-size:15px;fill:#57504a;font-weight:500}
+#gauge .g2{font-size:58px;font-weight:600;letter-spacing:-.04em;fill:var(--ink)}
+#gauge .g3{font-size:12.5px;fill:#57504a}
+.gstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin-top:auto;padding-top:10px}
+.gstats div{padding:0 8px;border-inline-start:1px solid var(--line)}.gstats div:first-child{border:0}
+.gstats span{display:block;font-size:12.5px;color:var(--mute)}
+.gstats b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* dark daily trend */
+.trend{margin-top:18px;background:var(--dark);color:#fff;border-radius:26px;padding:22px 22px 12px;box-shadow:0 14px 34px rgba(28,25,23,.22)}
+.trend h2{font-size:24px;color:#fff}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:13px;color:rgba(255,255,255,.65)}
+.tleg i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;margin-inline-end:6px;vertical-align:-.05em}
+.tleg i.o{background:#ff7a1a;border-color:#ff7a1a}
+.tleg .note{color:rgba(255,255,255,.45)}
+#trend{width:100%;height:230px;display:block}
+#trend text{font-family:"Instrument Sans",sans-serif}
+/* older parts, re-coloured */
+.grid2{gap:18px;margin-top:18px}
+.meter i{background:linear-gradient(90deg,#ffb37a,#f2600c)}
+.prog i{background:linear-gradient(90deg,#ff9a4d,#f2600c)}
+.row{background:var(--card);border-color:var(--line);border-radius:18px}
+.row:hover{border-color:#e2d9cd}
+.tag{background:#ffe6d5;color:#c2410c}
+.k.paid{background:#ffe6d5;color:#c2410c}
+.k.update{background:#f4ead9;color:#8a5a14}
+.k.collected{background:var(--dark);color:#fff}
+.donut .c1{font-family:"Instrument Sans",sans-serif;font-weight:600}
+#wf .val{fill:var(--ink)}
+.dlg,.quick,body.tabs.qopen #quick{background:#fff}
+.dlg{border-radius:26px;box-shadow:0 30px 80px rgba(28,25,23,.28)}
+.ovl{background:rgba(28,25,23,.35)}
+.seg{background:var(--sand);border-color:transparent;border-radius:99px}
+.seg button{border-radius:99px}
+.seg button[aria-pressed=true]{background:var(--dark);color:#fff}
+.toast{background:var(--dark);color:#fff}
+.msg{background:#fff4ea;color:#9a3412}
+.zt input{accent-color:var(--acc)}
+@media(min-width:721px){.row,.totals{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) minmax(0,1.2fr) 160px}}
+/* responsive */
+@media(max-width:1100px){.ov{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ov .gauge{grid-column:1/-1;order:-1}}
+@media(max-width:860px){.nav .tabbar{order:3;flex:1 1 100%}.nav .tabbar button{flex:1 1 0;padding:0 8px}.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.sc:nth-child(3){border-inline-start:0}.sc:nth-child(n+3){border-top:1px solid rgba(255,255,255,.09)}}
+@media(max-width:640px){.ov{grid-template-columns:minmax(0,1fr)}.card{min-height:0;padding:18px;border-radius:22px}.big{font-size:42px}.sc{padding:14px}.sc b{font-size:22px}.htools{margin-inline-start:0}.brand{margin-inline-end:auto}.nav .tabbar button{font-size:14px;padding:0 4px;min-height:40px}.gh h2{font-size:22px}.trend{padding:18px 14px 8px}.trend h2{font-size:19px}}
 </style>
 </head>
 <body class="tabs">
 <header class="wrap">
+ <div class="nav">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#1c1917"/><rect x="8" y="17" width="4" height="7" rx="1.5" fill="#ff7a1a"/><rect x="14" y="12" width="4" height="12" rx="1.5" fill="#ff7a1a"/><rect x="20" y="8" width="4" height="16" rx="1.5" fill="#ffb37a"/></svg><b>Payment Control</b></div>
+  <nav class="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
+  <div class="tools htools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
+ </div>
  <div class="top">
-  <div><div class="mnav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><h1 id="title">Payment control</h1><button type="button" id="mNext" aria-label="Next month">›</button></div><p id="sub">Subcontractor, vendor and collection position</p></div>
-  <div class="tools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
+  <div><p id="sub">Subcontractor, vendor and collection position</p><div class="mnav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><h1 id="title">Payment control</h1><button type="button" id="mNext" aria-label="Next month">›</button></div></div>
  </div>
 </header>
 <main class="wrap">
  <div class="msg" id="msg">Loading your data…</div>
- <nav class="glass tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
  <div data-tab="overview">
- <div class="kpis" id="kpis"></div>
- <div class="chips" id="chips"></div>
+ <section class="strip" id="strip" aria-label="Key figures"></section>
+ <div class="ov">
+  <div class="col"><article class="card hero" id="cPay"></article><article class="card" id="cCli"></article></div>
+  <article class="card gauge"><div class="gh"><h2>Payment progress</h2><p class="note" id="gNote"></p></div><svg id="gauge" viewBox="0 0 300 200" role="img" aria-label="Share of total due already paid"></svg><div class="gstats" id="gStats"></div></article>
+  <div class="col"><article class="card" id="cRem"></article><article class="card" id="cShort"></article></div>
  </div>
+ <section class="trend" aria-labelledby="trH"><div class="hrow"><h2 id="trH">Outstanding through the month</h2><div class="tleg"><span><i class="o"></i>Day with a payment</span><span><i></i>Other days</span><span class="note" id="trNote"></span></div></div><svg id="trend" role="img" aria-label="Outstanding balance at the end of each day this month"></svg></section>
+</div>
 
  <section class="glass sec" id="quick" aria-labelledby="qh">
   <div class="qh"><h2 id="qh">Quick entry</h2><button class="sm" id="qClose" type="button">Close</button></div>
@@ -320,7 +432,7 @@ function calc(M){
  const ct={exp:0,got:0,rem:0};for(const c of C){ct.exp+=c.exp;ct.got+=c.got;ct.rem+=c.rem}
  return{P,C,t,ct};
 }
-const PAL=['#ff7a59','#f5b942','#34d399','#60a5fa','#f472b6'];
+const PAL=['#f2600c','#ff9a4d','#1c1917','#ffc999','#8a817a'];
 let wfData=null;
 function render(){
  const {P,C,t,ct}=calc();
@@ -328,12 +440,9 @@ function render(){
  $('sub').innerHTML='Payment control · amounts in '+esc(cur())+(M===thisMonth()?'<span class="mtag">Current month</span>':'');
  $('mPrev').disabled=M<=baseM();$('mNext').disabled=M>=thisMonth();
  const net=ct.got-t.paid,short=t.bal-net,after=short-ct.rem,pct=(t.open+t.chg)?Math.round(t.paid/(t.open+t.chg)*1000)/10:0;
- const big=[[M===thisMonth()?'Current outstanding':'Closing balance',t.bal,'Opening + updates − paid',1,'#ff7a59'],['Paid',t.paid,pct+'% of total due',0,'#60a5fa'],['Collected',ct.got,'From clients this month',0,'#34d399'],['Shortfall today',short,'Outstanding − net cash',0,'#f5b942']];
- $('kpis').innerHTML=big.map(([l,v,n,h,c])=>`<div class="glass kpi${h?' hot':''}" style="--c:${c||'#ff7a59'}"><span>${esc(l)} (${esc(cur())})</span><b>${esc(fmt(v))}</b><small>${esc(n)}</small></div>`).join('');
- const small=[['Opening (carried from '+mName(addM(M,-1)).split(' ')[0]+')',t.open],['New charges',t.chg],['Net cash',net],['Still to collect',ct.rem],['Shortfall after collections',after]];
- $('chips').innerHTML=small.map(([l,v])=>`<div class="glass chip"><span>${esc(l)}</span><b>${esc(fmt(v))}</b></div>`).join('');
+ renderOv(P,C,t,ct,M,net,short,after,pct);
  // waterfall
- wfData=[['Opening',t.open,0,'var(--grey)'],['+ Charges',t.chg,t.open,'#f5b942'],['− Paid',-t.paid,t.open+t.chg,'#34d399'],['Outstanding',t.bal,0,'#ff7a59']];
+ wfData=[['Opening',t.open,0,'#d6cfc4'],['+ Charges',t.chg,t.open,'#ffb37a'],['− Paid',-t.paid,t.open+t.chg,'#1c1917'],['Outstanding',t.bal,0,'#f2600c']];
  $('wfNote').textContent='Amounts in '+cur();
  drawWf();
  // donut
@@ -365,6 +474,79 @@ function render(){
  if(dlg&&dlg.hist)drawHist();
  quickFill(P,C);
 }
+/* ---------- overview (strip, side cards, gauge, daily trend) ---------- */
+const ICO={
+ due:'<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.5"><rect x="3" y="2" width="10" height="12" rx="2"/><path d="M6 6h4M6 9h4"/></svg>',
+ paid:'<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M5 11l6-6M6 5h5v5"/></svg>',
+ got:'<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M11 5l-6 6M10 11H5V6"/></svg>',
+ net:'<svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h8M4 10h8"/></svg>'};
+let trData=null,gData=null;
+function renderOv(P,C,t,ct,M,net,short,after,pct){
+ const cu=esc(cur()),due=t.open+t.chg;
+ const cells=[['Total due',due,'Opening + updates',ICO.due],['Paid',t.paid,pct+'% of total due',ICO.paid],['Collected',ct.got,'From clients this month',ICO.got],['Net cash',net,'Collected − paid',ICO.net]];
+ $('strip').innerHTML=cells.map(([l,v,n,ic])=>`<div class="sc"><div class="sh"><span>${esc(l)}</span><i>${ic}</i></div><b>${esc(fmt(v))}<em>${cu}</em></b><small>${esc(n)}</small></div>`).join('');
+ // payees still owed (hero)
+ const owed=P.filter(p=>p.bal>0.005),top=[...owed].sort((a,b)=>b.bal-a.bal)[0];
+ const ord=[...P].sort((a,b)=>(a.order??1e9)-(b.order??1e9)),mx=Math.max(1,...P.map(p=>p.bal)),n=Math.max(ord.length,1),w=200/n;
+ const sp=ord.map((p,i)=>{const hh=Math.max(2,Math.max(0,p.bal)/mx*48);return `<rect x="${(i*w+w*.3).toFixed(1)}" y="${(52-hh).toFixed(1)}" width="${Math.max(1.5,w*.4).toFixed(1)}" height="${hh.toFixed(1)}" rx="1" fill="#fff" opacity="${p.bal>0.005?.95:.35}"><title>${esc(p.name||'(no name)')}: ${esc(fmt(p.bal))}</title></rect>`}).join('');
+ $('cPay').innerHTML=`<div class="ch"><span>Payees still owed</span><a class="go" href="#payees" aria-label="Open payees">↗</a></div><div class="big">${owed.length}<em>/${P.length}</em></div><svg class="spark" viewBox="0 0 200 54" preserveAspectRatio="none" role="img" aria-label="Balance of each payee">${sp}</svg><div class="cf"><span>${top?'Largest: '+esc(top.name||'(no name)'):'Nobody is owed'}</span><span>${top?cu+' '+esc(fmtK(top.bal)):''}</span></div>`;
+ // clients
+ const full=C.filter(c=>c.exp>0&&c.rem<=0.005).length,toDate=C.reduce((a,c)=>a+c.toDate,0);
+ const cr=[...C].sort((a,b)=>b.rem-a.rem).slice(0,4).map(c=>{const p=c.exp>0?Math.min(100,Math.max(0,c.toDate/c.exp*100)):0;return `<div><span>${esc(c.name||'(no name)')}</span><b>${esc(Math.round(p))}%</b><i><s style="width:${p}%"></s></i></div>`}).join('');
+ $('cCli').innerHTML=`<div class="ch"><span>Clients fully collected</span><a class="go" href="#collections" aria-label="Open collections">↗</a></div><div class="big">${full}<em>/${C.length}</em></div><div class="crows">${cr||'<p class="note">No clients yet.</p>'}</div><div class="cf"><span>Collected to date</span><span>${cu} ${esc(fmtK(toDate))}</span></div>`;
+ // still to collect
+ const share=ct.exp>0?Math.min(1,Math.max(0,toDate/ct.exp)):0,on=Math.round(share*20);
+ $('cRem').innerHTML=`<div class="ch"><span>Still to collect</span><a class="go" href="#collections" aria-label="Open collections">↗</a></div><div class="big"><small>${cu}</small>${esc(fmtK(ct.rem))}${ct.rem>0.005?'<span class="gap">Open</span>':''}</div><div class="blocks" role="img" aria-label="${esc(Math.round(share*100))}% of expected collected">${Array.from({length:20},(_,i)=>`<i class="${i<on?'dk':'on'}"></i>`).join('')}</div><div class="cf"><span>■ collected ${esc(Math.round(share*100))}% · <span style="color:#f2600c">■</span> to collect</span><span>of ${esc(fmtK(ct.exp))}</span></div>`;
+ // shortfall
+ const sm=Math.max(1,Math.abs(short),Math.abs(after)),pc=v=>Math.max(0,Math.min(100,v/sm*100));
+ $('cShort').innerHTML=`<div class="ch"><span>Shortfall after collections</span><a class="go" href="#payees" aria-label="Open payees">↗</a></div><div class="big"><small>${cu}</small>${esc(fmtK(after))}</div><div class="bars2"><div><span>Shortfall today</span><b>${esc(fmt(short))}</b><i><s style="width:${pc(short)}%"></s></i></div><div><span>After collecting the rest</span><b>${esc(fmt(after))}</b><i><s style="width:${pc(after)}%"></s></i></div></div><div class="cf"><span>Outstanding − net cash − still to collect</span></div>`;
+ // gauge
+ gData={pct,left:t.bal};drawGauge();
+ $('gNote').textContent=`${P.length} payees · ${C.length} clients · ${mName(M)}`;
+ $('gStats').innerHTML=[['Opening (carried)',t.open],['New charges',t.chg],['Outstanding',t.bal]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(fmtK(v))}</b></div>`).join('');
+ // trend
+ const [y,mo]=M.split('-').map(Number),days=new Date(y,mo,0).getDate(),tm=thisMonth();
+ const last=M===tm?+today().slice(8,10):M>tm?0:days;
+ const ch=new Array(days+2).fill(0),pd=new Array(days+2).fill(false);
+ for(const p of P)for(const m of p.ms){if(mOf(m)!==M)continue;const d=/^\d{4}-\d\d-\d\d/.test(m.date||'')?Math.min(days,Math.max(1,+m.date.slice(8,10))):1;const v=+m.amount||0;if(m.kind==='update')ch[d]+=v;else if(m.kind==='paid'){ch[d]-=v;pd[d]=true}}
+ let run=t.open;const pts=[];for(let d=1;d<=days;d++){run+=ch[d];pts.push({d,v:d<=last?run:null,pay:pd[d]&&d<=last})}
+ trData={pts,days,last,now:M===tm};
+ $('trNote').textContent=cur()+' · balance at the end of each day';
+ drawTrend();
+}
+function drawGauge(){
+ if(!gData)return;const {pct,left}=gData,cx=150,cy=124,R=106,r=88,N=50,c=Math.max(0,Math.min(100,+pct||0));
+ const pt=(a,rr)=>[cx+rr*Math.cos(a*Math.PI/180),cy-rr*Math.sin(a*Math.PI/180)],ang=v=>210-v/100*240;
+ const mix=f=>{const A=[255,179,122],B=[226,72,10];return`rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*f)).join(',')})`};
+ let s='';
+ for(let i=0;i<=N;i++){const v=i/N*100,a=ang(v),onn=v<=c+1e-9,big=i%10===0;const [x1,y1]=pt(a,big?r-7:r),[x2,y2]=pt(a,R);
+  s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${onn?mix(v/100):'#d9d1c6'}" stroke-width="${big?2.6:1.7}" stroke-linecap="round"/>`;
+  if(big){const [lx,ly]=pt(a,r-19);s+=`<text class="gl" x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="middle">${v}</text>`}}
+ const [n1x,n1y]=pt(ang(c),r-4),[n2x,n2y]=pt(ang(c),R+8);
+ s+=`<line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#1c1917" stroke-width="2.4" stroke-linecap="round"/><circle cx="${n2x.toFixed(1)}" cy="${n2y.toFixed(1)}" r="4.2" fill="#1c1917"/>`;
+ s+=`<text class="g1" x="${cx}" y="${cy-30}" text-anchor="middle">Paid</text><text class="g2" x="${cx}" y="${cy+18}" text-anchor="middle">${esc(Math.round(+pct||0))}%</text><text class="g3" x="${cx}" y="${cy+66}" text-anchor="middle">${esc(cur())} ${esc(fmtK(left))} still to pay</text>`;
+ $('gauge').innerHTML=s;
+}
+function drawTrend(){
+ const svg=$('trend');if(!trData||!svg)return;const W=svg.clientWidth||900,H=230,top=40,bot=30,h=H-top-bot,{pts,days,last,now}=trData;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const vals=pts.filter(p=>p.v!=null).map(p=>p.v);
+ if(!vals.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="rgba(255,255,255,.5)" font-size="14">No days in this month yet.</text>`;return}
+ const hi=Math.max(...vals),lo=Math.min(...vals),pad=(hi-lo)*.3||Math.abs(hi)*.1||1,y=v=>top+h-(v-(lo-pad))/((hi+pad)-(lo-pad))*h;
+ const slot=W/days,x=d=>(d-.5)*slot;let s='';
+ for(const p of pts){s+=`<line x1="${x(p.d).toFixed(1)}" x2="${x(p.d).toFixed(1)}" y1="${top-10}" y2="${H-bot}" stroke="rgba(255,255,255,.06)"/>`}
+ const line=pts.filter(p=>p.v!=null).map(p=>`${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+ s+=`<polyline points="${line}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>`;
+ for(const p of pts){if(p.v==null)continue;const X=x(p.d).toFixed(1),Y=y(p.v).toFixed(1);
+  s+=`<line x1="${X}" x2="${X}" y1="${Y}" y2="${H-bot}" stroke="rgba(255,255,255,.22)"/><circle cx="${X}" cy="${Y}" r="${Math.min(4.2,slot/3.2).toFixed(1)}" fill="${p.pay?'#ff7a1a':'#1c1917'}" stroke="${p.pay?'#ff7a1a':'#fff'}" stroke-width="1.6"><title>${esc(p.d)}: ${esc(fmt(p.v))}${p.pay?' (payment made)':''}</title></circle>`}
+ const tag=(p,label,light)=>{const X=x(p.d),Y=y(p.v)-16,tw=label.length*6.4+18,bx=Math.min(W-tw-2,Math.max(2,X-tw/2));return `<rect x="${bx.toFixed(1)}" y="${(Y-17).toFixed(1)}" width="${tw.toFixed(1)}" height="21" rx="10.5" fill="${light?'#fff':'rgba(255,255,255,.14)'}"/><text x="${(bx+tw/2).toFixed(1)}" y="${(Y-2.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${light?'#1c1917':'#fff'}">${esc(label)}</text>`};
+ const real=pts.filter(p=>p.v!=null),pk=real.reduce((a,p)=>p.v>a.v?p:a,real[0]),ls=real[real.length-1];
+ if(pk.d!==ls.d&&pk.v>ls.v+0.005)s+=tag(pk,fmtK(pk.v)+' peak',false);
+ s+=tag(ls,fmtK(ls.v)+(now?' now':' month end'),true);
+ for(const d of [...new Set([1,5,10,15,20,25,days])])s+=`<text x="${x(d).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${now&&d===last?'#fff':'rgba(255,255,255,.45)'}" font-weight="${now&&d===last?600:400}">${d}</text>`;
+ if(now&&![1,5,10,15,20,25,days].includes(last))s+=`<text x="${x(last).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="12" fill="#fff" font-weight="600">${last}</text>`;
+ svg.innerHTML=s;
+}
 function fmtK(n){const a=Math.abs(n);return a>=1e6?(n/1e6).toFixed(2)+'M':a>=1e3?(n/1e3).toFixed(1)+'K':fmt(n)}
 function drawWf(){
  const svg=$('wf');if(!wfData)return;const W=svg.clientWidth||600,H=260,top=26,bot=40,h=H-top-bot;
@@ -379,7 +561,7 @@ function drawWf(){
  });
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
 }
-const wfRO=new ResizeObserver(()=>drawWf());wfRO.observe($('wf'));
+const wfRO=new ResizeObserver(()=>{drawWf();drawTrend()});wfRO.observe($('wf'));wfRO.observe($('trend'));
 
 /* ---------- data ---------- */
 let loaded=false;
