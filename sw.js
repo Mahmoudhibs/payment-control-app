@@ -1,8 +1,8 @@
 /* Keeps the app's own files on the device so it opens fast and starts offline.
    Your data is not cached here: it always comes from your Supabase project. */
-const V = 'pc-v7';
+const V = 'pc-v8';
 const SHELL = ['./', 'index.html', 'db.js', 'auth.js', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/brand-96.png'];
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/brand-96.png', 'icons/logo-wide.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));

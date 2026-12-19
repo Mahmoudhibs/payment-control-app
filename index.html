@@ -310,9 +310,75 @@ a.go{width:38px;height:38px;border-radius:50%;background:var(--dark);color:#fff;
 .invited{background:#fff4ea;border-radius:16px;padding:12px}
 a.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;font-weight:600;text-decoration:none;color:#fff;background:#128c4a}
 .wstag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#ffe6d5;color:#c2410c;white-space:nowrap}
-body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.viewonly #bSettings,body.viewonly .acts,body.viewonly [data-col]{display:none!important}
+body.viewonly #bNew,body.viewonly #bGroups,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.viewonly #bSettings,body.viewonly .acts,body.viewonly [data-col]{display:none!important}
 @media(max-width:480px){.invform{grid-template-columns:minmax(0,1fr) auto}.invform input{grid-column:1/-1}.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow span{grid-column:1/-1}}
 .emptyb{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff3e8;border:2px solid #f2600c;border-radius:20px;padding:16px 18px;margin:0 0 16px}.emptyb div{display:grid;gap:4px;flex:1 1 260px}.emptyb b{font-size:17px}.emptyb span{font-size:14px;color:#5a524c}.emptyb button{font-size:16px;padding:12px 20px}
+/* groups, plans, history, report */
+.ghead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:14px 14px 4px;font-size:14px}
+.ghead b{font-size:15px}.ghead span{color:var(--mute);font-size:13px}.ghead .num{font-weight:700;color:var(--ink);font-size:14px}
+.ptag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;background:rgba(28,25,23,.08);color:var(--ink);margin:3px 0 0 4px}
+.ptag.soon{background:#fff1d6;color:#8a5a00}.ptag.over{background:#fde2e1;color:#b42318;font-weight:600}
+.gtag{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;background:#1c1917;color:#fff}
+.plans{margin:0 0 20px}
+.plsum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}.plsum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.plsum .over b{color:#b42318}.plsum .soon b{color:#8a5a00}
+.plh{font-size:13px;font-weight:700;margin:10px 0 4px}.plh.over{color:#b42318}.plh.soon{color:#8a5a00}
+.pl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--glass2);border:1px solid var(--line);margin-top:6px;font-size:14px}
+.pl small{display:block;color:var(--mute);font-size:12px}.pl.over{border-color:#f3b4b0;background:#fff5f4}.pl.soon{border-color:#f5d48a;background:#fffaf0}
+.pl.done{opacity:.75}.pl .num{font-variant-numeric:tabular-nums}
+#hov .pl{grid-template-columns:minmax(0,1fr) auto auto}#hov .pl.done{grid-template-columns:1fr}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--mute);padding:6px 0}
+#hov{z-index:19}.dlg.wide{width:min(760px,100%)}
+.hhead{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}.hhead h2{margin:0}
+#hSub{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 10px}
+.hsum div{background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:10px}.hsum span{display:block;font-size:12px;color:var(--mute)}.hsum b{font-size:17px;font-variant-numeric:tabular-nums}
+.hsum div:nth-child(4){background:#1c1917;color:#fff;border-color:#1c1917}.hsum div:nth-child(4) span{color:#d6cfc4}
+.hacts{display:flex;flex-wrap:wrap;gap:8px}
+#hov h3{font-size:15px;margin:18px 0 6px}
+.hleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute)}.hleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.hscroll{overflow-x:auto}#hChart{display:block;height:150px;min-width:100%}
+.pform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:end;margin-top:10px}
+.pform label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+#hov .hist{max-height:none}.by{display:block;color:var(--mute);font-size:12px}
+.hist div{grid-template-columns:auto minmax(0,1fr) auto auto}
+body.viewonly .ed{display:none!important}
+.grlist{display:grid;gap:6px;margin:10px 0;max-height:58vh;overflow:auto}
+.grow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:10px;align-items:center;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.grow small{display:block;color:var(--mute);font-size:12px}.grow select{min-height:40px;font-size:14px}
+textarea{resize:vertical;min-height:120px}
+@media(max-width:600px){.hsum{grid-template-columns:repeat(2,minmax(0,1fr))}.pform{grid-template-columns:1fr 1fr}.pform .pn{grid-column:1/-1}.pform button{grid-column:1/-1}#hov .pl{grid-template-columns:minmax(0,1fr) auto}#hov .pl [data-pdel]{grid-column:2}.pl{grid-template-columns:minmax(0,1fr) auto}.pl [data-pdone]{grid-column:1/-1}}
+/* report */
+.rep{display:none;position:fixed;inset:0;z-index:30;overflow:auto;background:#e9e6e1;padding:16px 12px 40px}
+.rep.on{display:block}body.reporting{overflow:hidden}
+.rbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:820px;margin:0 auto 8px}
+.rtip{max-width:820px;margin:0 auto 12px;font-size:13px;color:#5a524c;text-align:center}
+.rpage{max-width:820px;margin:0 auto;background:#fff;color:#111;padding:34px 38px;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.12);font-size:13px;font-family:Arial,Helvetica,sans-serif}
+.rh{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;border-bottom:3px solid #000;padding-bottom:14px;margin-bottom:6px}
+.rh img{height:46px;width:auto}.rh h1{margin:0;font-size:22px;text-align:right}.rh p{margin:2px 0 0;color:#444;text-align:right}
+.rpage h2{font-size:15px;margin:22px 0 8px;padding:3px 8px;background:#fff200;display:inline-block}
+.rsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rsum div{border:1px solid #ddd;border-radius:4px;padding:8px 10px}.rsum span{display:block;color:#555;font-size:11.5px}.rsum b{font-size:15px;font-variant-numeric:tabular-nums}
+.rsum div.k{background:#000;color:#fff;border-color:#000}.rsum div.k span{color:#ddd}
+.rpage table{width:100%;border-collapse:collapse;font-size:12px}
+.rpage th{text-align:left;border-bottom:2px solid #000;padding:5px 6px;font-size:11.5px}
+.rpage td{border-bottom:1px solid #e3e3e3;padding:5px 6px;vertical-align:top}.rpage td small{display:block;color:#666;font-size:10.5px}
+.rpage .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.rpage .b{font-weight:700}
+.rpage tr.g td{background:#f3f3f3;font-weight:700;border-top:1px solid #bbb}
+.rpage tfoot td{border-top:2px solid #000;font-weight:700;border-bottom:0}
+.rpage .red{color:#b42318}.rn{color:#666;font-size:11.5px;margin:6px 0 0}.rf{margin-top:26px;color:#666;font-size:11px;border-top:1px solid #ddd;padding-top:8px}
+@media(max-width:600px){.rpage{padding:18px 14px}.rh{flex-direction:column;align-items:flex-start}.rh h1,.rh p{text-align:left}.rsum{grid-template-columns:repeat(2,minmax(0,1fr))}.rpage table{font-size:11px}}
+@media print{
+ body.reporting>*:not(#rep){display:none!important}
+ html,body.reporting{background:#fff!important;overflow:visible}
+ body.reporting::before,body.reporting::after{display:none!important}
+ .rpage tfoot{display:table-row-group}
+ .rep{position:static;padding:0;background:#fff;overflow:visible}.rbar,.rtip{display:none!important}
+ .rpage{box-shadow:none;max-width:none;padding:0;border-radius:0}
+ .rpage tr,.rsum div{break-inside:avoid}.rpage h2{break-after:avoid}
+ @page{size:A4;margin:14mm}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body class="tabs">
@@ -320,7 +386,7 @@ body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.view
  <div class="nav">
   <div class="brand"><img src="icons/brand-96.png" alt="" width="40" height="40"><b>Payment Control</b></div>
   <nav class="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
-  <div class="tools htools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
+  <div class="tools htools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bReport" type="button">Report</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
  </div>
  <div class="top">
   <div><p id="sub">Subcontractor, vendor and collection position</p><div class="mnav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><h1 id="title">Payment control</h1><button type="button" id="mNext" aria-label="Next month">›</button></div></div>
@@ -331,6 +397,7 @@ body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.view
  <div data-tab="overview">
  <div class="emptyb" id="emptyB" hidden><div><b>Your data is not loaded yet</b><span>Choose the file <i>payment-control-start-data.json</i> once. After that, every phone and computer you sign in on shows it.</span></div><button class="pri" id="bLoadData" type="button">Load my data file</button></div>
  <section class="strip" id="strip" aria-label="Key figures"></section>
+ <section class="glass plans" id="plansBox" aria-labelledby="plH"></section>
  <div class="ov">
   <div class="col"><article class="card hero" id="cPay"></article><article class="card" id="cCli"></article></div>
   <article class="card gauge"><div class="gh"><h2>Payment progress</h2><p class="note" id="gNote"></p></div><svg id="gauge" viewBox="0 0 300 200" role="img" aria-label="Share of total due already paid"></svg><div class="gstats" id="gStats"></div></article>
@@ -361,14 +428,18 @@ body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.view
   <section class="glass" data-tab="payees">
    <div class="hrow"><h2>Payees</h2>
     <div class="tools"><input id="q" type="search" placeholder="Search payee" aria-label="Search payee">
+     <select id="fG" aria-label="Filter by group"></select>
+     <select id="fS" aria-label="Filter by status"><option value="">All payees</option><option value="owed">Still owed</option><option value="over">Overdue planned payment</option><option value="planned">Has planned payments</option></select>
      <select id="sort" aria-label="Sort"><option value="bal">Largest balance</option><option value="order">Sheet order</option><option value="name">Name A–Z</option></select>
      <label class="zt"><input type="checkbox" id="zP"> Show zero balances</label>
+     <label class="zt"><input type="checkbox" id="gBy"> Show in groups</label>
+     <button id="bGroups" type="button">Arrange groups</button>
      <button class="pri" id="bAddPayee" type="button">Add payee</button></div>
    </div>
    <div class="list" id="list"></div>
    <p class="hidden-note" id="zPn"></p>
    <div class="totals" id="totals"></div>
-   <p class="note">Balance = Opening due + Updates − Paid. Tap a payee's name to see its history, edit it or delete an entry.</p>
+   <p class="note">Balance = Opening due + Updates − Paid. Tap a payee's name to see its history and planned payments, or to edit it.</p>
   </section>
   <div id="side" style="display:grid;gap:20px;align-content:start">
    <section class="glass" data-tab="collections">
@@ -377,11 +448,48 @@ body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.view
     <p class="hidden-note" id="zCn"></p>
     <div class="totals" id="ctotals" style="grid-template-columns:minmax(0,1fr) auto;padding-inline:0"></div>
    </section>
-   <section class="glass" data-tab="activity"><div class="hrow"><h2>Recent activity</h2></div><div class="act" id="act"></div></section>
+   <section class="glass" data-tab="activity"><div class="hrow"><h2>Activity</h2>
+    <div class="tools"><input id="aq" type="search" placeholder="Search name or note" aria-label="Search activity">
+     <select id="ak" aria-label="Type"><option value="">All types</option><option value="paid">Paid</option><option value="update">Updates</option><option value="collected">Received</option></select>
+     <select id="ap" aria-label="Entered by"></select>
+     <select id="am" aria-label="Period"><option value="m">This month</option><option value="all">All months</option></select></div></div>
+    <div class="act" id="act"></div><p class="note" id="actN"></p></section>
   </div>
  </div>
 </main>
 <div class="ovl" id="ovl"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><h2 id="dTitle"></h2><div class="note" id="dSub"></div><form id="dForm" novalidate></form><div class="hist" id="dHist"></div></div></div>
+<div class="ovl" id="hov"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="hT">
+ <div class="hhead"><div><h2 id="hT"></h2><div class="note" id="hSub"></div></div><button class="sm" id="hClose" type="button">Close</button></div>
+ <div class="hsum" id="hSum"></div>
+ <div class="hacts ed"><button class="sm" id="hUpd" type="button">+ Update</button><button class="sm pri" id="hPay" type="button">+ Pay</button><button class="sm" type="button" id="hEdit">Edit details</button></div>
+ <h3>Month by month</h3>
+ <div class="hleg"><span><i style="background:#1c1917"></i>Balance at month end</span><span><i style="background:#ffb37a"></i>Updates</span><span><i style="background:#f2600c"></i>Paid</span></div>
+ <div class="hscroll"><svg id="hChart" role="img" aria-label="Balance, updates and payments for each month"></svg></div>
+ <h3>Planned payments</h3>
+ <div id="hPlans"></div>
+ <form id="hPlanForm" class="pform ed" novalidate>
+  <label>Amount<input id="hPlanAmt" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off"></label>
+  <label>Due date<input id="hPlanDue" type="date"></label>
+  <label class="pn">Note<input id="hPlanNote" type="text" placeholder="Optional" autocomplete="off"></label>
+  <button class="pri" type="submit">Add plan</button>
+ </form>
+ <p class="note" id="hPlanMsg" role="status"></p>
+ <h3>All entries</h3>
+ <div class="hist" id="hEntries"></div>
+ <p class="note" id="hEdited"></p>
+</div></div>
+<div class="ovl" id="grOv"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="grT">
+ <h2 id="grT">Arrange groups</h2>
+ <p class="note">Choose a group for each payee. To add, rename or remove groups, use Settings.</p>
+ <div id="grList" class="grlist"></div>
+ <div class="btns"><button type="button" id="grClose">Cancel</button><button class="pri" type="button" id="grSave">Save</button></div>
+ <p class="note" id="grMsg" role="status"></p>
+</div></div>
+<div id="rep" class="rep" aria-label="Monthly report">
+ <div class="rbar"><button class="pri" id="repPrint" type="button">Print / Save as PDF</button><a class="wa" id="repWa" href="#" target="_blank" rel="noopener noreferrer">Send summary on WhatsApp</a><button id="repClose" type="button">Close</button></div>
+ <p class="rtip">To send the full report: tap <b>Print / Save as PDF</b>, choose <b>Save as PDF</b> (on iPhone: Share → Print, then Share again), then send the PDF on WhatsApp or email.</p>
+ <div id="repBody" class="rpage"></div>
+</div>
 <div class="toast" id="toast"><span id="tText"></span><button class="sm" id="tUndo" type="button">Undo</button></div>
 <div class="ovl" id="gate"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="gT">
  <div class="logo"><img src="icons/icon-192.png" alt=""><h2 id="gT">Payment Control</h2></div>
@@ -423,11 +531,6 @@ body.viewonly #bNew,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.view
  <div class="sec" id="aImp"><strong>Import data file</strong>
   <input id="aFile" type="file" accept=".json,application/json">
   <div id="aPrev" hidden><p class="note" id="aPrevTxt"></p><div class="arow"><button class="pri" id="aDoImport" type="button">Import</button><button id="aNoImport" type="button">Cancel</button></div></div>
- </div>
- <div class="sec"><div class="arow"><button id="aBackup" type="button">Download backup</button><button id="aLink" type="button">Copy setup link for another device</button></div></div>
- <div class="sec"><div class="arow"><button id="aOut" type="button">Sign out</button><button id="aClose" type="button" style="margin-inline-start:auto">Close</button></div></div>
- <div class="gmsg" id="aMsg" role="status"></div>
-</div></div>
  </div>
  <div class="sec"><div class="arow"><button id="aBackup" type="button">Download backup</button><button id="aLink" type="button">Copy setup link for another device</button></div></div>
  <div class="sec"><div class="arow"><button id="aOut" type="button">Sign out</button><button id="aClose" type="button" style="margin-inline-start:auto">Close</button></div></div>
@@ -489,14 +592,27 @@ function render(){
  $('donut').innerHTML=`<circle cx="50" cy="50" r="${R}" fill="none" stroke="var(--line)" stroke-width="14"/>`+(tot>0?seg.map(([n,v,c])=>{const len=v/tot*Cf,gap=seg.length>1?Math.min(1,len/3):0;const s=`<circle cx="50" cy="50" r="${R}" fill="none" stroke="${c}" stroke-width="14" stroke-dasharray="${Math.max(0,len-gap)} ${Cf}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"><title>${esc(n)}: ${esc(fmt(v))}</title></circle>`;off+=len;return s}).join(''):'')+`<text x="50" y="51" text-anchor="middle" class="c1">${esc(fmtK(tot))}</text><text x="50" y="59" text-anchor="middle" class="c2">${esc(cur())} outstanding</text>`;
  $('leg').innerHTML=tot>0?seg.map(([n,v,c])=>`<div><i style="background:${c}"></i><span title="${esc(n)}">${esc(n)}</span><b>${esc(Math.round(v/tot*1000)/10)}%</b></div>`).join(''):'<p class="note">Nothing outstanding.</p>';
  // payees
- const q=$('q').value.trim().toLowerCase(),so=$('sort').value;
- const zP=$('zP').checked;let rows=P.filter(p=>!q||(p.name+' '+(p.desc||'')).toLowerCase().includes(q));
- const hidP=zP?0:rows.filter(p=>Math.abs(p.bal)<0.005).length;if(!zP)rows=rows.filter(p=>Math.abs(p.bal)>=0.005);
+ const q=$('q').value.trim().toLowerCase(),so=$('sort').value,fg=$('fG').value,fs=$('fS').value,gb=$('gBy').checked;
+ const gl=groups();{const sel=$('fG'),keep=sel.value,used=[...new Set(S.payees.map(p=>p.group||''))];const all=[...gl,...used.filter(g=>g&&!gl.includes(g))];
+  const sig=all.join('|')+'#'+used.includes('');if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML='<option value="">All groups</option>'+all.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')+'<option value="\u0000none">No group</option>';sel.value=[...sel.options].some(o=>o.value===keep)?keep:''}}
+ const zP=$('zP').checked;let rows=P.filter(p=>!q||(p.name+' '+(p.desc||'')+' '+(p.group||'')).toLowerCase().includes(q));
+ if(fg)rows=rows.filter(p=>fg==='\u0000none'?!p.group:p.group===fg);
+ if(fs==='owed')rows=rows.filter(p=>p.bal>0.005);else if(fs==='over')rows=rows.filter(p=>planInfo(p).over.length);else if(fs==='planned')rows=rows.filter(p=>planInfo(p).open.length);
+ const hidP=zP||fs?0:rows.filter(p=>Math.abs(p.bal)<0.005).length;if(!zP&&!fs)rows=rows.filter(p=>Math.abs(p.bal)>=0.005);
  $('zPn').textContent=hidP?hidP+' payee'+(hidP>1?'s':'')+' with zero balance hidden.':'';
  rows.sort(so==='bal'?(a,b)=>b.bal-a.bal:so==='name'?(a,b)=>String(a.name).localeCompare(b.name):(a,b)=>(a.order??1e9)-(b.order??1e9));
  const max=Math.max(1,...P.map(p=>p.bal));
- $('list').innerHTML=`<div class="row head"><span>Payee</span><span class="num">Opening</span><span class="num">Updates</span><span class="num">Paid</span><span class="num">Balance</span><span></span></div>`+(rows.length?rows.map(p=>`<div class="row${p.bal<=0?' zero':''}"><div><button class="name" type="button" data-open="${esc(p.id)}">${esc(p.name||'(no name)')}</button><span class="desc">${esc(p.desc||'')}</span>${p.priority?`<span class="tag">${esc(p.priority)}</span>`:''}<span class="mini">Opening ${esc(fmt(p.open))} · Updates ${esc(fmt(p.chg))} · Paid ${esc(fmt(p.paid))}</span></div><span class="num c-open">${esc(fmt(p.open))}</span><span class="num c-chg">${esc(fmt(p.chg))}</span><span class="num c-paid">${esc(fmt(p.paid))}</span><div class="num bal"><b>${esc(fmt(p.bal))}</b><div class="meter"><i style="width:${Math.max(0,p.bal)/max*100}%"></i></div></div><div class="acts"><button class="sm" type="button" data-upd="${esc(p.id)}">+ Update</button><button class="sm pri" type="button" data-pay="${esc(p.id)}">+ Pay</button></div></div>`).join(''):`<p class="note">${P.length?'No payee matches your search.':'No payees yet. Add one to start.'}</p>`);
- $('totals').innerHTML=`<span>Total (${esc(cur())})</span><span class="num c-open">${esc(fmt(t.open))}</span><span class="num c-chg">${esc(fmt(t.chg))}</span><span class="num c-paid">${esc(fmt(t.paid))}</span><span class="num">${esc(fmt(t.bal))}</span><span></span>`;
+ const rowH=p=>{const pi=planInfo(p),nx=pi.open[0];const pt=nx?`<span class="ptag${pi.over.length?' over':pi.week.length?' soon':''}">${pi.over.length?'Overdue':'Next'} ${esc(showDate(nx.due))} · ${esc(fmt(nx.amount))}${pi.open.length>1?' (+'+(pi.open.length-1)+')':''}</span>`:'';
+  return `<div class="row${p.bal<=0?' zero':''}"><div><button class="name" type="button" data-open="${esc(p.id)}">${esc(p.name||'(no name)')}</button><span class="desc">${esc(p.desc||'')}</span>${p.priority?`<span class="tag">${esc(p.priority)}</span>`:''}${pt}<span class="mini">Opening ${esc(fmt(p.open))} · Updates ${esc(fmt(p.chg))} · Paid ${esc(fmt(p.paid))}</span></div><span class="num c-open">${esc(fmt(p.open))}</span><span class="num c-chg">${esc(fmt(p.chg))}</span><span class="num c-paid">${esc(fmt(p.paid))}</span><div class="num bal"><b>${esc(fmt(p.bal))}</b><div class="meter"><i style="width:${Math.max(0,p.bal)/max*100}%"></i></div></div><div class="acts"><button class="sm" type="button" data-upd="${esc(p.id)}">+ Update</button><button class="sm pri" type="button" data-pay="${esc(p.id)}">+ Pay</button></div></div>`};
+ let body='';
+ if(!rows.length)body=`<p class="note">${P.length?'No payee matches your search or filters.':'No payees yet. Add one to start.'}</p>`;
+ else if(gb){const order=[...gl,...[...new Set(rows.map(p=>p.group||''))].filter(g=>g&&!gl.includes(g)),''];
+  for(const g of order){const gr=rows.filter(p=>(p.group||'')===g);if(!gr.length)continue;const sb=gr.reduce((a,p)=>a+p.bal,0);
+   body+=`<div class="ghead"><b>${esc(g||'No group')}</b><span>${gr.length} payee${gr.length>1?'s':''}</span><span class="num">${esc(fmt(sb))}</span></div>`+gr.map(rowH).join('')}}
+ else body=rows.map(rowH).join('');
+ $('list').innerHTML=`<div class="row head"><span>Payee</span><span class="num">Opening</span><span class="num">Updates</span><span class="num">Paid</span><span class="num">Balance</span><span></span></div>`+body;
+ const flt=q||fg||fs,tt=flt?rows.reduce((a,p)=>({open:a.open+p.open,chg:a.chg+p.chg,paid:a.paid+p.paid,bal:a.bal+p.bal}),{open:0,chg:0,paid:0,bal:0}):t;
+ $('totals').innerHTML=`<span>${flt?'Total shown':'Total'} (${esc(cur())})</span><span class="num c-open">${esc(fmt(tt.open))}</span><span class="num c-chg">${esc(fmt(tt.chg))}</span><span class="num c-paid">${esc(fmt(tt.paid))}</span><span class="num">${esc(fmt(tt.bal))}</span><span></span>`;
  // collections
  const zC=$('zC').checked;let cs=[...C].sort((a,b)=>(a.order??1e9)-(b.order??1e9));
  const hidC=zC?0:cs.filter(c=>c.rem<0.005).length;if(!zC)cs=cs.filter(c=>c.rem>=0.005);
@@ -505,9 +621,17 @@ function render(){
  $('ctotals').innerHTML=`<span>Still to collect (${esc(cur())})</span><span class="num">${esc(fmt(ct.rem))}</span>`;
  // activity
  const names={};for(const p of S.payees)names[p.id]=p.name;for(const c of S.clients)names[c.id]=c.name||'(no name)';
- const recent=S.moves.filter(m=>mOf(m)===M).sort((a,b)=>(b.at||0)-(a.at||0)||String(b.date||'').localeCompare(String(a.date||''))).slice(0,document.body.classList.contains('tabs')?60:8);
- $('act').innerHTML=recent.length?recent.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(names[m.ref]||'(deleted)')}<small>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}</small></span><b class="num">${esc(fmt(m.amount))}</b></div>`).join(''):'<p class="note">No entries yet.</p>';
+ {const sel=$('ap'),keep=sel.value,ppl=[...new Set(S.moves.map(m=>m.by||''))].filter(Boolean).sort();const sig=ppl.join('|');
+  if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML='<option value="">Everyone</option>'+ppl.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join('')+'<option value="\u0000">Not recorded</option>';sel.value=[...sel.options].some(o=>o.value===keep)?keep:''}}
+ const aq=$('aq').value.trim().toLowerCase(),ak=$('ak').value,ap=$('ap').value,am=$('am').value;
+ let acts=S.moves.filter(m=>(am==='all'||mOf(m)===M)&&(!ak||m.kind===ak)&&(!ap||(ap==='\u0000'?!m.by:m.by===ap))&&(!aq||((names[m.ref]||'')+' '+(m.note||'')).toLowerCase().includes(aq)));
+ acts.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0));
+ const sumK=k=>acts.filter(m=>m.kind===k).reduce((a,m)=>a+(+m.amount||0),0),sums=[sumK('paid'),sumK('update'),sumK('collected')];
+ const actAll=acts.length;acts=acts.slice(0,document.body.classList.contains('tabs')?200:8);
+ $('act').innerHTML=acts.length?acts.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(names[m.ref]||'(deleted)')}<small>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?' · by '+esc(m.by):''}</small></span><b class="num">${esc(fmt(m.amount))}</b></div>`).join(''):'<p class="note">No entries match.</p>';
+ $('actN').textContent=actAll?`${actAll} entr${actAll>1?'ies':'y'}${actAll>acts.length?' (showing the latest '+acts.length+')':''} · Paid ${fmt(sums[0])} · Updates ${fmt(sums[1])} · Received ${fmt(sums[2])}. Older entries don’t show who made them.`:'';
  if(dlg&&dlg.hist)drawHist();
+ renderPlans();if(hovId)drawHov();if($('rep').classList.contains('on'))drawReport();
  quickFill(P,C);
 }
 /* ---------- overview (strip, side cards, gauge, daily trend) ---------- */
@@ -624,20 +748,21 @@ async function write(path,fn){
  finally{delete busy[path];done()}
 }
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const who=()=>(typeof PCAuth!=='undefined'&&PCAuth.email&&PCAuth.email())||'';
 
 /* ---------- dialogs ---------- */
 const F={
  move:[['amount','Amount','number',1],['date','Date','date'],['note','Note','text']],
- payee:[['name','Payee','text',1],['desc','Description','text'],['opening','Starting balance (month added)','number'],['priority','Priority / action','text'],['plan','Plan to pay','number']],
+ payee:[['name','Payee','text',1],['group','Group','select'],['desc','Description','text'],['opening','Starting balance (month added)','number'],['priority','Priority / action','text'],['plan','Plan to pay','number']],
  client:[['name','Client / source','text',1],['due','Due date','date'],['expected','Expected amount','number',1]],
- settings:[['currency','Currency label','text',1]],
+ settings:[['currency','Currency label','text',1],['groups','Payee groups (one per line)','textarea']],
 };
 const KIND={update:'New charge (update)',paid:'Payment',collected:'Collection received'};
 function open(spec){
  dlg=spec;$('dTitle').textContent=spec.title;$('dSub').textContent=spec.sub||'';
  const fields=F[spec.form];
- $('dForm').innerHTML=fields.map(([k,l,t,req])=>`<label>${esc(l)}${t==='number'?' ('+esc(cur())+')':''}<input id="f_${k}" name="${k}" type="${t==='number'?'text':t}" ${t==='number'?'inputmode="decimal"':''} ${req?'required':''}></label>`).join('')+`<div class="note" id="fErr" role="alert"></div><div class="btns">${spec.del?'<button class="del" type="button" id="fDel">'+esc(spec.del)+'</button>':''}<button type="button" id="fCancel">Cancel</button><button class="pri" type="submit">${esc(spec.ok||'Save')}</button></div>`;
- for(const [k] of fields){const v=(spec.vals||{})[k];$('f_'+k).value=v==null?'':String(v)}
+ $('dForm').innerHTML=fields.map(([k,l,t,req])=>t==='select'?`<label>${esc(l)}<select id="f_${k}" name="${k}"><option value="">No group</option>${groups().map(g=>`<option>${esc(g)}</option>`).join('')}</select></label>`:t==='textarea'?`<label>${esc(l)}<textarea id="f_${k}" name="${k}" rows="7"></textarea></label>`:`<label>${esc(l)}${t==='number'?' ('+esc(cur())+')':''}<input id="f_${k}" name="${k}" type="${t==='number'?'text':t}" ${t==='number'?'inputmode="decimal"':''} ${req?'required':''}></label>`).join('')+`<div class="note" id="fErr" role="alert"></div><div class="btns">${spec.del?'<button class="del" type="button" id="fDel">'+esc(spec.del)+'</button>':''}<button type="button" id="fCancel">Cancel</button><button class="pri" type="submit">${esc(spec.ok||'Save')}</button></div>`;
+ for(const [k,,t] of fields){const v=(spec.vals||{})[k];const el=$('f_'+k);if(t==='select'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v==null?'':String(v)}
  $('ovl').classList.add('on');drawHist();
  setTimeout(()=>$('f_'+fields[0][0])?.focus(),30);
  snap();
@@ -646,7 +771,7 @@ function close(){dlg=null;$('ovl').classList.remove('on');snap()}
 function drawHist(){
  const h=$('dHist');if(!dlg||!dlg.hist){h.innerHTML='';return}
  const ms=S.moves.filter(m=>m.ref===dlg.hist).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0));
- h.innerHTML=ms.length?`<p class="note" style="margin:10px 0 0">History</p>`+ms.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}</span><b class="num">${esc(fmt(m.amount))}</b><button class="sm" type="button" data-delm="${esc(m.id)}" aria-label="Delete entry">Delete</button></div>`).join(''):'<p class="note" style="margin:10px 0 0">No entries yet.</p>';
+ h.innerHTML=ms.length?`<p class="note" style="margin:10px 0 0">History</p>`+ms.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?'<small class="by">by '+esc(m.by)+'</small>':''}</span><b class="num">${esc(fmt(m.amount))}</b><button class="sm" type="button" data-delm="${esc(m.id)}" aria-label="Delete entry">Delete</button></div>`).join(''):'<p class="note" style="margin:10px 0 0">No entries yet.</p>';
 }
 function vals(){const o={};for(const [k] of F[dlg.form])o[k]=$('f_'+k).value.trim();return o}
 $('dForm').addEventListener('submit',async e=>{
@@ -663,7 +788,7 @@ $('ovl').addEventListener('click',async e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'&&dlg)close()});
 
 function addMove(kind,ref,label,pre){
- open({form:'move',kindKey:kind,ref,title:KIND[kind],sub:label,ok:'Add',vals:pre||{date:today()},hist:ref,save:v=>{const id=newId();return write('moves/'+id,d=>d.set({kind,ref,amount:v.amount,date:v.date,note:v.note,at:Date.now()}))}});
+ open({form:'move',kindKey:kind,ref,title:KIND[kind],sub:label,ok:'Add',vals:pre||{date:today()},hist:ref,save:v=>{const id=newId();return write('moves/'+id,d=>d.set({kind,ref,amount:v.amount,date:v.date,note:v.note,at:Date.now(),by:who()}))}});
 }
 let tT;function toast(t,undo){$('tText').textContent=t;$('toast').classList.add('on');$('tUndo').style.display=undo?'':'none';$('tUndo').onclick=async()=>{$('toast').classList.remove('on');if(undo)await undo()};clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),7000)}
 
@@ -673,19 +798,144 @@ document.addEventListener('click',e=>{
  if(d.upd){const p=P(d.upd);addMove('update',p.id,p.name)}
  else if(d.pay){const p=P(d.pay);addMove('paid',p.id,p.name)}
  else if(d.col){const c=C(d.col);addMove('collected',c.id,c.name||'(no name)')}
- else if(d.open){const p=P(d.open);const {id,...body}=p;open({form:'payee',title:p.name||'Payee',sub:'Edit details. Use + Update / + Pay on the list to add entries.',vals:body,hist:id,del:'Delete payee',
-   save:v=>write('payees/'+id,r=>r.update(v)),
+ else if(d.open){openHov(d.open)}
+ else if(d.edit){const p=P(d.edit);if(!p)return;closeHov();const {id,...body}=p;open({form:'payee',title:p.name||'Payee',sub:'Edit details. Use + Update / + Pay on the list to add entries.',vals:body,hist:id,del:'Delete payee',
+   save:v=>write('payees/'+id,r=>r.update({...v,editedBy:who(),editedAt:Date.now()})),
    remove:async()=>{const ms=S.moves.filter(m=>m.ref===id);if(await write('payees/'+id,r=>r.delete())){for(const m of ms){const {id:mid}=m;await write('moves/'+mid,r=>r.delete())}toast('Payee deleted.',async()=>{await write('payees/'+id,r=>r.set(body));for(const m of ms){const {id:mid,...mb}=m;await write('moves/'+mid,r=>r.set(mb))}})}}})}
  else if(d.copen){const c=C(d.copen);const {id,...body}=c;open({form:'client',title:c.name||'Client',sub:'Edit details. Use + Received on the list to add a collection.',vals:body,hist:id,del:'Delete client',
    save:v=>write('clients/'+id,r=>r.update(v)),
    remove:async()=>{const ms=S.moves.filter(m=>m.ref===id);if(await write('clients/'+id,r=>r.delete())){for(const m of ms)await write('moves/'+m.id,r=>r.delete());toast('Client deleted.',async()=>{await write('clients/'+id,r=>r.set(body));for(const m of ms){const {id:mid,...mb}=m;await write('moves/'+mid,r=>r.set(mb))}})}}})}
  else if(b.id==='bAddPayee'){open({form:'payee',title:'Add payee',ok:'Add',vals:{opening:0},save:v=>{const id=newId();const order=Math.max(0,...S.payees.map(p=>+p.order||0))+1;return write('payees/'+id,r=>r.set({...v,order,month:curM()}))}})}
  else if(b.id==='bAddClient'){open({form:'client',title:'Add client',ok:'Add',save:v=>{const id=newId();const order=Math.max(0,...S.clients.map(c=>+c.order||0))+1;return write('clients/'+id,r=>r.set({...v,order,month:curM()}))}})}
- else if(b.id==='bSettings'){open({form:'settings',title:'Settings',vals:S.settings,save:v=>write('settings/main',r=>r.set({...S.settings,...v}))})}
+ else if(b.id==='bSettings'){open({form:'settings',title:'Settings',sub:'Renaming a group here does not move its payees: use Arrange groups for that.',vals:{...S.settings,groups:groups().join('\n')},save:v=>{const g=[...new Set(String(v.groups||'').split('\n').map(x=>x.trim()).filter(Boolean))];return write('settings/main',r=>r.set({...S.settings,...v,groups:g}))}})}
  else if(b.id==='bCopy'){const {P,C}=calc();const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';const lines=[q(mName(curM())),['Payee','Description','Opening','Updates','Paid','Balance','Priority'].map(q).join(',')].concat(P.map(p=>[p.name,p.desc,p.open,p.chg,p.paid,p.bal,p.priority].map(q).join(',')),[''],[['Client','Due','Expected','Collected to date','Remaining'].map(q).join(',')],C.map(c=>[c.name,c.due,c.exp,c.toDate,c.rem].map(q).join(',')));
   navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Copied. Paste into Excel.',null),()=>setMsg('Copy was refused by the browser.'))}
 });
 $('q').addEventListener('input',render);$('sort').addEventListener('change',render);
+for(const id of ['fG','fS','aq','ak','ap','am'])$(id).addEventListener(id==='aq'?'input':'change',render);
+
+/* ---------- groups ---------- */
+const DEF_GROUPS=['Materials & suppliers','Subcontractors','Labour & salaries','Government & VAT','Petty cash','Cheques & debit','Other'];
+function groups(){const g=S.settings.groups;return Array.isArray(g)?g:DEF_GROUPS}
+const canEdit=()=>!document.body.classList.contains('viewonly')&&!S.ro;
+function openGroups(){
+ const gl=groups(),ps=[...S.payees].sort((a,b)=>(a.order??1e9)-(b.order??1e9));
+ $('grList').innerHTML=ps.length?ps.map(p=>`<div class="grow"><span>${esc(p.name||'(no name)')}<small>${esc(p.desc||'')}</small></span><select data-gp="${esc(p.id)}" aria-label="Group for ${esc(p.name||'payee')}"><option value="">No group</option>${[...gl,...(p.group&&!gl.includes(p.group)?[p.group]:[])].map(g=>`<option${g===(p.group||'')?' selected':''}>${esc(g)}</option>`).join('')}</select></div>`).join(''):'<p class="note">No payees yet.</p>';
+ $('grMsg').textContent='';$('grOv').classList.add('on');
+}
+$('grSave').addEventListener('click',async()=>{
+ const ch=[...document.querySelectorAll('[data-gp]')].map(s=>[s.dataset.gp,s.value]).filter(([id,g])=>(S.payees.find(p=>p.id===id)?.group||'')!==g);
+ if(!ch.length){$('grOv').classList.remove('on');return}
+ busyB($('grSave'),true);let ok=0;for(const [id,g] of ch)if(await write('payees/'+id,r=>r.update({group:g,editedBy:who(),editedAt:Date.now()})))ok++;busyB($('grSave'),false);
+ if(ok===ch.length){$('grOv').classList.remove('on');toast(ok+' payee'+(ok>1?'s':'')+' moved to their group.',null)}else $('grMsg').textContent='Some changes could not be saved. Try again.';
+});
+$('grClose').addEventListener('click',()=>$('grOv').classList.remove('on'));
+$('grOv').addEventListener('click',e=>{if(e.target===$('grOv'))$('grOv').classList.remove('on')});
+$('bGroups').addEventListener('click',openGroups);
+function busyB(b,on){b.disabled=on;b.style.opacity=on?.6:''}
+
+/* ---------- planned payments (kept on each payee as plans[]) ---------- */
+const addDays=(ymd,k)=>{const [y,m,d]=ymd.split('-').map(Number);const x=new Date(y,m-1,d+k);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function planInfo(p){
+ const t=today(),wk=addDays(t,7),open=(p.plans||[]).filter(x=>!x.done).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+ return{open,over:open.filter(x=>x.due&&x.due<t),week:open.filter(x=>x.due&&x.due>=t&&x.due<=wk),later:open.filter(x=>!x.due||x.due>wk)};
+}
+function allPlans(){const out=[];for(const p of S.payees)for(const x of (p.plans||[]))if(!x.done)out.push({...x,pid:p.id,pname:p.name||'(no name)'});return out.sort((a,b)=>String(a.due).localeCompare(String(b.due)))}
+const dueTxt=d=>{if(!d)return 'no date';const t=today();if(d===t)return 'today';if(d===addDays(t,1))return 'tomorrow';if(d<t){const n=Math.round((new Date(t)-new Date(d))/864e5);return n+' day'+(n>1?'s':'')+' late'}const n=Math.round((new Date(d)-new Date(t))/864e5);return 'in '+n+' day'+(n>1?'s':'')};
+function renderPlans(){
+ const box=$('plansBox');if(!box)return;const all=allPlans(),t=today(),wk=addDays(t,7);
+ const over=all.filter(x=>x.due&&x.due<t),week=all.filter(x=>x.due&&x.due>=t&&x.due<=wk),later=all.filter(x=>!x.due||x.due>wk);
+ const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
+ const item=(x,cls)=>`<div class="pl ${cls}"><div><button class="name" type="button" data-open="${esc(x.pid)}">${esc(x.pname)}</button><small>${esc(showDate(x.due))} · ${esc(dueTxt(x.due))}${x.note?' · '+esc(x.note):''}</small></div><b class="num">${esc(fmt(x.amount))}</b><button class="sm pri ed" type="button" data-pdone="${esc(x.pid)}|${esc(x.id)}">Mark paid</button></div>`;
+ if(!all.length){box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments</h2></div><p class="note">No planned payments yet. Open a payee (tap its name in Payees) and add the payments you plan to make, with a due date.</p>`;return}
+ box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments</h2><div class="plsum"><span class="over">Overdue <b>${esc(fmt(sum(over)))}</b></span><span class="soon">Next 7 days <b>${esc(fmt(sum(week)))}</b></span><span>Later <b>${esc(fmt(sum(later)))}</b></span></div></div>`+
+  (over.length?`<p class="plh over">Overdue (${over.length})</p>`+over.map(x=>item(x,'over')).join(''):'')+
+  (week.length?`<p class="plh soon">Due in the next 7 days (${week.length})</p>`+week.map(x=>item(x,'soon')).join(''):'')+
+  (!over.length&&!week.length?'<p class="note">Nothing is overdue or due in the next 7 days.</p>':'')+
+  (later.length?`<details><summary>Later (${later.length}) · ${esc(cur())} ${esc(fmt(sum(later)))}</summary>${later.map(x=>item(x,'')).join('')}</details>`:'');
+}
+async function markPaid(pid,planId){
+ const p=S.payees.find(x=>x.id===pid);if(!p)return;const pl=(p.plans||[]).find(x=>x.id===planId);if(!pl||pl.done)return;
+ const mid=newId(),before=p.plans;
+ if(!await write('moves/'+mid,d=>d.set({kind:'paid',ref:pid,amount:+pl.amount||0,date:today(),note:'Planned payment'+(pl.note?': '+pl.note:''),at:Date.now(),by:who(),plan:planId})))return;
+ await write('payees/'+pid,r=>r.update({plans:(p.plans||[]).map(x=>x.id===planId?{...x,done:true,paidId:mid,paidOn:today(),paidBy:who()}:x)}));
+ toast('Paid '+money(pl.amount)+' – '+(p.name||''),async()=>{await write('moves/'+mid,d=>d.delete());await write('payees/'+pid,r=>r.update({plans:before}))});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pdone]');if(!b)return;const [pid,id]=b.dataset.pdone.split('|');markPaid(pid,id)});
+
+/* ---------- payee history ---------- */
+let hovId=null;
+function openHov(id){hovId=id;$('hPlanForm').reset();$('hPlanDue').value=addDays(today(),7);$('hPlanMsg').textContent='';drawHov();$('hov').classList.add('on')}
+function closeHov(){hovId=null;$('hov').classList.remove('on')}
+function balAt(p,M){const ms=S.moves.filter(m=>m.ref===p.id),f=(k,g)=>ms.filter(m=>m.kind===k&&g(mOf(m))).reduce((a,m)=>a+(+m.amount||0),0);return(+p.opening||0)+f('update',x=>x<=M)-f('paid',x=>x<=M)}
+function drawHov(){
+ const p=S.payees.find(x=>x.id===hovId);if(!p){closeHov();return}
+ const M=curM(),r=calc(M).P.find(x=>x.id===p.id)||{open:0,chg:0,paid:0,bal:0};
+ $('hT').textContent=p.name||'(no name)';$('hEdit').dataset.edit=p.id;
+ $('hSub').innerHTML=[p.group?'<span class="gtag">'+esc(p.group)+'</span>':'',esc(p.desc||''),p.priority?'<span class="tag">'+esc(p.priority)+'</span>':''].filter(Boolean).join(' ');
+ $('hSum').innerHTML=[['Opening',r.open],['Updates',r.chg],['Paid',r.paid],['Balance',r.bal]].map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(fmt(v))}</b></div>`).join('')+`<p class="note" style="grid-column:1/-1;margin:0">${esc(mName(M))} · ${esc(cur())}</p>`;
+ // monthly chart: balance at month end, paid and updates in the month
+ const start=p.month||baseM(),months=[];for(let m=start;m<=thisMonth()&&months.length<24;m=addM(m,1))months.push(m);
+ const ms=S.moves.filter(m=>m.ref===p.id),inM=(k,m)=>ms.filter(x=>x.kind===k&&mOf(x)===m).reduce((a,x)=>a+(+x.amount||0),0);
+ const data=months.map(m=>({m,bal:balAt(p,m),paid:inM('paid',m),upd:inM('update',m)}));
+ const hi=Math.max(1,...data.map(d=>Math.max(d.bal,d.paid,d.upd))),W=Math.max(260,data.length*70),H=150,b=26,top=20,h=H-b-top,sl=W/data.length,bw=Math.min(18,sl/4);
+ const yy=v=>top+h-Math.max(0,v)/hi*h;
+ $('hChart').setAttribute('viewBox',`0 0 ${W} ${H}`);$('hChart').style.width=W>520?W+'px':'100%';
+ $('hChart').innerHTML=`<line x1="0" x2="${W}" y1="${top+h}" y2="${top+h}" stroke="var(--line)"/>`+data.map((d,i)=>{const cx=i*sl+sl/2;return [['bal',d.bal,'#1c1917',-bw*1.1],['upd',d.upd,'#ffb37a',0],['paid',d.paid,'#f2600c',bw*1.1]].map(([k,v,c,dx])=>`<rect x="${(cx+dx-bw/2).toFixed(1)}" y="${yy(v).toFixed(1)}" width="${bw}" height="${(top+h-yy(v)).toFixed(1)}" rx="3" fill="${c}"><title>${esc(mName(d.m))} · ${k==='bal'?'Balance at month end':k==='upd'?'Updates':'Paid'}: ${esc(fmt(v))}</title></rect>`).join('')+`<text x="${cx.toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(mName(d.m).slice(0,3)+' '+d.m.slice(2,4))}</text><text x="${(cx-bw*1.1).toFixed(1)}" y="${(yy(d.bal)-5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${esc(fmtK(d.bal))}</text>`}).join('');
+ // plans
+ const pi=planInfo(p),done=(p.plans||[]).filter(x=>x.done).sort((a,b)=>String(b.paidOn||'').localeCompare(String(a.paidOn||'')));
+ const t=today();
+ $('hPlans').innerHTML=(pi.open.length?pi.open.map(x=>{const cls=x.due&&x.due<t?'over':pi.week.includes(x)?'soon':'';return `<div class="pl ${cls}"><div><b class="num">${esc(fmt(x.amount))}</b><small>${esc(showDate(x.due))} · ${esc(dueTxt(x.due))}${x.note?' · '+esc(x.note):''}${x.by?' · added by '+esc(x.by):''}</small></div><button class="sm pri ed" type="button" data-pdone="${esc(p.id)}|${esc(x.id)}">Mark paid</button><button class="sm ed" type="button" data-pdel="${esc(x.id)}">Delete</button></div>`}).join(''):'<p class="note">No open planned payments.</p>')+
+  (done.length?`<details><summary>Paid plans (${done.length})</summary>${done.map(x=>`<div class="pl done"><div><b class="num">${esc(fmt(x.amount))}</b><small>Planned ${esc(showDate(x.due))} · paid ${esc(showDate(x.paidOn))}${x.paidBy?' by '+esc(x.paidBy):''}${x.note?' · '+esc(x.note):''}</small></div></div>`).join('')}</details>`:'');
+ // entries
+ const all=[...ms].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0));
+ $('hEntries').innerHTML=all.length?all.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':'Paid')}</span><span>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?'<small class="by">by '+esc(m.by)+'</small>':''}</span><b class="num">${esc(fmt(m.amount))}</b><button class="sm ed" type="button" data-hdelm="${esc(m.id)}" aria-label="Delete entry">Delete</button></div>`).join(''):'<p class="note">No entries yet.</p>';
+ $('hEdited').textContent=p.editedBy?'Details last changed by '+p.editedBy+(p.editedAt?' on '+new Date(p.editedAt).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):''):'';
+}
+$('hov').addEventListener('click',async e=>{
+ if(e.target===$('hov')){closeHov();return}
+ const b=e.target.closest('button');if(!b)return;const p=S.payees.find(x=>x.id===hovId);if(!p)return;
+ if(b.id==='hClose')closeHov();
+ else if(b.id==='hUpd')addMove('update',p.id,p.name);
+ else if(b.id==='hPay')addMove('paid',p.id,p.name);
+ else if(b.dataset.pdel){const before=p.plans||[];if(await write('payees/'+p.id,r=>r.update({plans:before.filter(x=>x.id!==b.dataset.pdel)})))toast('Planned payment deleted.',()=>write('payees/'+p.id,r=>r.update({plans:before})))}
+ else if(b.dataset.hdelm){const m=S.moves.find(x=>x.id===b.dataset.hdelm);if(!m)return;const {id,...body}=m;if(await write('moves/'+id,d=>d.delete()))toast('Entry deleted.',()=>write('moves/'+id,d=>d.set(body)))}
+});
+$('hPlanForm').addEventListener('submit',async e=>{
+ e.preventDefault();const p=S.payees.find(x=>x.id===hovId);if(!p)return;const a=num($('hPlanAmt').value),due=$('hPlanDue').value,msg=$('hPlanMsg');
+ if(isNaN(a)||a<=0){msg.textContent='Type an amount greater than 0.';$('hPlanAmt').focus();return}
+ if(!due){msg.textContent='Choose the due date.';return}
+ const plan={id:newId(),amount:a,due,note:$('hPlanNote').value.trim(),done:false,by:who(),at:Date.now()};
+ if(await write('payees/'+p.id,r=>r.update({plans:[...(p.plans||[]),plan]}))){$('hPlanAmt').value='';$('hPlanNote').value='';msg.textContent='Added: '+money(a)+' due '+showDate(due)+'.'}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg&&hovId)closeHov()});
+
+/* ---------- monthly report ---------- */
+function drawReport(){
+ const M=curM(),{P,C,t,ct}=calc(M),cu=cur(),net=ct.got-t.paid,short=t.bal-net,after=short-ct.rem;
+ const names={};for(const p of S.payees)names[p.id]=p.name;for(const c of S.clients)names[c.id]=c.name||'(no name)';
+ const gl=groups(),act=P.filter(p=>Math.abs(p.open)+Math.abs(p.chg)+Math.abs(p.paid)+Math.abs(p.bal)>=0.005),skipped=P.length-act.length;
+ const order=[...gl,...[...new Set(act.map(p=>p.group||''))].filter(g=>g&&!gl.includes(g)),''];
+ const tr=p=>`<tr><td>${esc(p.name||'(no name)')}${p.desc?`<small>${esc(p.desc)}</small>`:''}</td><td class="n">${esc(fmt(p.open))}</td><td class="n">${esc(fmt(p.chg))}</td><td class="n">${esc(fmt(p.paid))}</td><td class="n b">${esc(fmt(p.bal))}</td></tr>`;
+ let rows='';for(const g of order){const gr=act.filter(p=>(p.group||'')===g).sort((a,b)=>b.bal-a.bal);if(!gr.length)continue;const s=gr.reduce((a,p)=>({o:a.o+p.open,c:a.c+p.chg,p:a.p+p.paid,b:a.b+p.bal}),{o:0,c:0,p:0,b:0});
+  rows+=`<tr class="g"><td>${esc(g||'No group')}</td><td class="n">${esc(fmt(s.o))}</td><td class="n">${esc(fmt(s.c))}</td><td class="n">${esc(fmt(s.p))}</td><td class="n">${esc(fmt(s.b))}</td></tr>`+gr.map(tr).join('')}
+ const ent=S.moves.filter(m=>mOf(m)===M).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.at||0)-(b.at||0));
+ const kn=k=>k==='update'?'Update':k==='paid'?'Paid':'Received';
+ const pl=allPlans(),td=today(),wk=addDays(td,7),plShow=pl.filter(x=>!x.due||x.due<=addDays(td,31));
+ const sums=[['Opening (carried)',t.open],['New charges (updates)',t.chg],['Total due',t.open+t.chg],['Paid',t.paid],['Collected from clients',ct.got],['Net cash (collected − paid)',net],['Outstanding to payees',t.bal],['Still to collect',ct.rem],['Shortfall after collections',after]];
+ $('repBody').innerHTML=`<header class="rh"><img src="icons/logo-wide.png" alt="Homevy Building Contracting"><div><h1>Payment report</h1><p>${esc(mName(M))}${M===thisMonth()?' (month to date)':''} · amounts in ${esc(cu)}</p></div></header>
+ <h2>Summary</h2><div class="rsum">${sums.map(([l,v],i)=>`<div class="${[2,6,8].includes(i)?'k':''}"><span>${esc(l)}</span><b>${esc(fmt(v))}</b></div>`).join('')}</div>
+ <h2>Payees${gl.length?' by group':''}</h2><table><thead><tr><th>Payee</th><th class="n">Opening</th><th class="n">Updates</th><th class="n">Paid</th><th class="n">Balance</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No payees.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td class="n">${esc(fmt(t.open))}</td><td class="n">${esc(fmt(t.chg))}</td><td class="n">${esc(fmt(t.paid))}</td><td class="n">${esc(fmt(t.bal))}</td></tr></tfoot></table>${skipped?`<p class="rn">${skipped} payee${skipped>1?'s':''} with nothing this month not listed.</p>`:''}
+ <h2>Collections</h2><table><thead><tr><th>Client</th><th>Due</th><th class="n">Expected</th><th class="n">This month</th><th class="n">Collected to date</th><th class="n">Remaining</th></tr></thead><tbody>${C.map(c=>`<tr><td>${esc(c.name||'(no name)')}</td><td>${esc(showDate(c.due))}</td><td class="n">${esc(fmt(c.exp))}</td><td class="n">${esc(fmt(c.got))}</td><td class="n">${esc(fmt(c.toDate))}</td><td class="n b">${esc(fmt(c.rem))}</td></tr>`).join('')||'<tr><td colspan="6">No clients.</td></tr>'}</tbody></table>
+ ${plShow.length?`<h2>Planned payments (overdue and next 31 days)</h2><table><thead><tr><th>Due</th><th>Payee</th><th>Note</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${plShow.map(x=>`<tr><td>${esc(showDate(x.due))}</td><td>${esc(x.pname)}</td><td>${esc(x.note||'')}</td><td>${x.due&&x.due<td?'<b class="red">Overdue</b>':x.due<=wk?'This week':'Planned'}</td><td class="n">${esc(fmt(x.amount))}</td></tr>`).join('')}</tbody></table>`:''}
+ <h2>All entries of ${esc(mName(M))} (${ent.length})</h2><table><thead><tr><th>Date</th><th>Type</th><th>Name</th><th>Note</th><th>By</th><th class="n">Amount</th></tr></thead><tbody>${ent.map(m=>`<tr><td>${esc(showDate(m.date))}</td><td>${esc(kn(m.kind))}</td><td>${esc(names[m.ref]||'(deleted)')}</td><td>${esc(m.note||'')}</td><td>${esc(m.by||'')}</td><td class="n">${esc(fmt(m.amount))}</td></tr>`).join('')||'<tr><td colspan="6">No entries.</td></tr>'}</tbody></table>
+ <p class="rf">Made ${esc(new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}${who()?' by '+esc(who()):''} · Payment Control</p>`;
+ const txt=`Payment report – ${mName(M)} (${cu})\n\nTotal due: ${fmt(t.open+t.chg)}\nPaid: ${fmt(t.paid)}\nCollected: ${fmt(ct.got)}\nNet cash: ${fmt(net)}\nOutstanding to payees: ${fmt(t.bal)}\nStill to collect: ${fmt(ct.rem)}\nShortfall after collections: ${fmt(after)}`+(pl.filter(x=>x.due&&x.due<td).length?`\nOverdue planned payments: ${fmt(pl.filter(x=>x.due&&x.due<td).reduce((a,x)=>a+(+x.amount||0),0))}`:'');
+ $('repWa').href='https://wa.me/?text='+encodeURIComponent(txt);
+}
+$('bReport').addEventListener('click',()=>{drawReport();document.body.classList.add('reporting');$('rep').classList.add('on');scrollTo(0,0)});
+$('repClose').addEventListener('click',()=>{$('rep').classList.remove('on');document.body.classList.remove('reporting')});
+$('repPrint').addEventListener('click',()=>print());
 
 /* ---------- quick entry ---------- */
 let qt='paid',qSig='';
@@ -713,7 +963,7 @@ $('qForm').addEventListener('submit',async e=>{
  if(!ref){info.textContent='Choose a '+(qt==='collected'?'client':'payee')+' first.';$('qWho').focus();return}
  if(isNaN(a)||a<=0){info.textContent='Type an amount greater than 0.';$('qAmt').focus();return}
  const kind=qt,id=newId(),name=$('qWho').selectedOptions[0]?.textContent||'';
- const ok=await write('moves/'+id,d=>d.set({kind,ref,amount:a,date:$('qDate').value,note:$('qNote').value.trim(),at:Date.now()}));
+ const ok=await write('moves/'+id,d=>d.set({kind,ref,amount:a,date:$('qDate').value,note:$('qNote').value.trim(),at:Date.now(),by:who()}));
  if(!ok)return;
  $('qAmt').value='';$('qNote').value='';quickFill();snap();$('qAmt').focus();
  toast('Saved: '+qLabel[kind]+' '+money(a)+' – '+name,()=>write('moves/'+id,d=>d.delete()));
@@ -741,6 +991,7 @@ $('bNew').addEventListener('click',()=>{document.body.classList.add('qopen');$('
 $('qClose').addEventListener('click',()=>{document.body.classList.remove('qopen');$('bNew').focus()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg&&document.body.classList.contains('qopen')){document.body.classList.remove('qopen');$('bNew').focus()}});
 addEventListener('click',e=>{if(document.body.classList.contains('qopen')&&!e.target.closest('#quick')&&!e.target.closest('#bNew')&&!e.target.closest('#toast'))document.body.classList.remove('qopen')});
+$('gBy').checked=LS.get('pc_gBy')!=='0';$('gBy').addEventListener('change',()=>{LS.set('pc_gBy',$('gBy').checked?'1':'0');render()});
 for(const id of ['zP','zC']){$(id).checked=LS.get('pc_'+id)==='1';$(id).addEventListener('change',()=>{LS.set('pc_'+id,$(id).checked?'1':'0');render()})}
 
 /* keep an open form across a page update */

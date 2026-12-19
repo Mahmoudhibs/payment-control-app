@@ -213,5 +213,6 @@ const PCAuth = (() => {
 
   function openImport() { openAcct(); setTimeout(() => { $('aImp').scrollIntoView({ block: 'center' }); $('aFile').click() }, 50) }
   const isOwner = () => !!ws && ws.role === 'owner';
-  return { start, wireAcct, openImport, isOwner };
+  const email = () => (me && me.email) || '';
+  return { start, wireAcct, openImport, isOwner, email };
 })();
