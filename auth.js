@@ -161,8 +161,35 @@ const PCAuth = (() => {
   }
   const closeAcct = () => $('acct').classList.remove('on');
 
+  // Team access needs a one-time setup in Supabase. Three buttons walk the owner through it.
+  let teamSql = '';
+  function showTeamSetup() {
+    $('aInvForm').hidden = true;
+    const ref = (cfg.url.match(/^https:\/\/([a-z0-9]+)\.supabase\.co/) || [])[1];
+    const editor = ref ? 'https://supabase.com/dashboard/project/' + ref + '/sql/new' : 'https://supabase.com/dashboard';
+    $('aMembers').innerHTML = `<div class="tsetup"><p class="note"><b>Switch on team access (one time only, about 1 minute).</b> Best done on a computer.</p>
+      <ol><li><button class="pri" type="button" id="tCopy">1. Copy the setup code</button></li>
+      <li><a class="btnlink" id="tOpen" href="${editor}" target="_blank" rel="noopener noreferrer">2. Open Supabase</a><span class="note">Sign in if asked. A page with an empty box opens.</span></li>
+      <li><span class="note"><b>3.</b> Click in the empty box, paste (Ctrl+V, or Cmd+V on Mac), then click the green <b>Run</b> button. It should say <b>Success</b>.</span></li>
+      <li><button type="button" id="tCheck">4. Come back here and tap: Check again</button></li></ol></div>`;
+    if (!teamSql) fetch('setup-team.sql', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { teamSql = t }).catch(() => {});
+    $('tCopy').onclick = async () => {
+      if (!teamSql) { try { teamSql = await (await fetch('setup-team.sql', { cache: 'no-store' })).text() } catch {} }
+      if (!teamSql) { $('aMsg').textContent = 'Could not get the setup code. Check the internet connection and try again.'; return }
+      try { await navigator.clipboard.writeText(teamSql); $('aMsg').textContent = 'Setup code copied. Now tap 2. Open Supabase.' }
+      catch { $('aMsg').textContent = 'Copying was blocked on this device. Please do this step on a computer.' }
+    };
+    $('tCheck').onclick = async () => {
+      busy($('tCheck'), true);
+      try { await loadShares() } catch {}
+      busy($('tCheck'), false);
+      if (teamReady) { $('aMsg').textContent = 'Team access is on. Now type the team member\'s email below and tap Add.'; loadTeam() }
+      else $('aMsg').textContent = 'Not switched on yet. Make sure you clicked Run in Supabase and it said Success, then tap Check again.';
+    };
+  }
+
   async function loadTeam() {
-    if (!teamReady) { $('aMembers').innerHTML = '<p class="note">Team access is not switched on yet: run setup-team.sql once in Supabase, then reopen the app.</p>'; $('aInvForm').hidden = true; return }
+    if (!teamReady) { showTeamSetup(); return }
     $('aInvForm').hidden = false;
     const { data, error } = await sb.from('pc_members').select('email,role').eq('owner', me.id).order('email');
     if (error) { $('aMembers').innerHTML = '<p class="note">Could not load your team (' + esc(error.message) + ').</p>'; return }
