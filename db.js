@@ -25,6 +25,7 @@ const PCDB = (() => {
     const subs = Object.fromEntries(COLLS.map(c => [c, new Set()]));
     const docSubs = new Map();
     let ready = false, loading = null, sig = '';
+    const st = { live: 'connecting', checked: null, err: '' };
 
     const snapOf = c => ({ docs: [...cache[c]].map(([id, d]) => ({ id, data: () => d })), metadata: { fromCache: !ready } });
     function emit(c) {
@@ -74,7 +75,7 @@ const PCDB = (() => {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: T, filter: 'owner=eq.' + owner }, onChange)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: T, filter: 'owner=eq.' + owner }, onChange)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: T }, onChange)
-      .subscribe(st => { if (st === 'SUBSCRIBED') { if (wasLive) load(); wasLive = true } });
+      .subscribe(s => { st.live = s; if (s === 'SUBSCRIBED') { if (wasLive) load(); wasLive = true } });
     // Catch up after the phone was asleep or offline.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ready) load() });
     window.addEventListener('focus', () => { if (ready) load() });
@@ -84,10 +85,11 @@ const PCDB = (() => {
       if (!ready || loading || document.visibilityState !== 'visible') return;
       try {
         const { data, error } = await sb.from(T).select('coll,id,updated_at').eq('owner', owner).order('coll').order('id').range(0, 9999);
-        if (error || !data) return;
+        if (error || !data) { st.err = error ? error.message : 'no answer'; return }
+        st.checked = new Date(); st.err = '';
         const s = data.map(r => r.coll + '/' + r.id + '@' + r.updated_at).join('|');
         if (s !== sig) load();
-      } catch {}
+      } catch (e) { st.err = (e && e.message) || String(e) }
     }, 8000);
     window.addEventListener('online', () => { if (ready) load() });
 
@@ -177,6 +179,7 @@ const PCDB = (() => {
         return rows.length;
       },
       isReady() { return ready },
+      status() { return { ...st, owner } },
       async importAll(file) {
         if (ro) throw denied();
         const rows = [];

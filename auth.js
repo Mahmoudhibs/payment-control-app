@@ -1,7 +1,7 @@
 /* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '16';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
@@ -158,6 +158,13 @@ const PCAuth = (() => {
     if (ws.role === 'owner') loadTeam();
     listBks();
     $('acct').classList.add('on');
+    syncLine(); clearInterval(syncT); syncT = setInterval(() => { if ($('acct').classList.contains('on')) syncLine(); else clearInterval(syncT) }, 2000);
+  }
+  let syncT = 0;
+  function syncLine() {
+    const s = db.status(), t = d => d ? d.toLocaleTimeString('en-GB') : 'not yet';
+    const live = s.live === 'SUBSCRIBED' ? 'on' : 'off (' + String(s.live).toLowerCase() + ')';
+    $('aSync').textContent = `App version ${APP_VER} · Data of: ${ws.owner === me.id ? 'you' : (ws.owner_email || 'shared')} (${ws.role}) · Live updates: ${live} · Last check: ${t(s.checked)}${s.err ? ' · Problem: ' + s.err : ''}`;
   }
   const closeAcct = () => $('acct').classList.remove('on');
 
