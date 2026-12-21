@@ -172,6 +172,7 @@ body.tabs.qopen::after{content:"";position:fixed;inset:0;background:rgba(5,8,15,
 .logo{display:flex;align-items:center;gap:12px;margin-bottom:6px}.logo img{width:44px;height:44px;border-radius:12px}
 #acct .sec{border-top:1px solid var(--line);padding-top:14px}
 #acct .arow{display:flex;flex-wrap:wrap;gap:8px}
+.glinks{display:flex;flex-wrap:wrap;gap:4px 18px}
 .linkb{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:36px;padding:0;font-weight:500}
 body{padding-bottom:env(safe-area-inset-bottom)}
 
@@ -510,7 +511,15 @@ textarea{resize:vertical;min-height:120px}
    <label>Password<input id="gPass" type="password" autocomplete="current-password" minlength="8"></label>
    <div class="btns"><button class="pri" id="gSignIn" type="submit">Sign in</button><button id="gUp" type="submit">Create account</button></div>
   </form>
-  <button class="linkb" id="gChange" type="button">Change connection</button>
+  <div class="glinks"><button class="linkb" id="gForgot" type="button">Forgot password?</button><button class="linkb" id="gChange" type="button">Change connection</button></div>
+ </section>
+ <section id="gNew" hidden>
+  <p class="note">Choose a new password for <b id="gNewWho"></b>.</p>
+  <form id="gNewForm" novalidate>
+   <label>New password<input id="gNewPass" type="password" autocomplete="new-password" minlength="8"></label>
+   <label>Type it again<input id="gNewPass2" type="password" autocomplete="new-password" minlength="8"></label>
+   <div class="btns"><button class="pri" id="gNewBtn" type="submit">Save new password</button></div>
+  </form>
  </section>
  <div class="gmsg" id="gMsg" role="status"></div>
 </div></div>

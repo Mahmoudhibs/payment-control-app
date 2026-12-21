@@ -19,7 +19,7 @@ const PCAuth = (() => {
 
   function step(name, msg) {
     $('gate').classList.add('on');
-    for (const s of ['gCfg', 'gIn']) $(s).hidden = s !== name;
+    for (const s of ['gCfg', 'gIn', 'gNew']) $(s).hidden = s !== name;
     $('gMsg').textContent = msg || '';
   }
   const busy = (b, on) => { b.disabled = on; b.dataset.t ??= b.textContent; b.textContent = on ? 'Please wait…' : b.dataset.t };
@@ -52,10 +52,36 @@ const PCAuth = (() => {
         cfg = readCfg();
         if (!cfg) return step('gCfg');
         if (!window.supabase) return step('gCfg', 'The app could not load its sign-in code. Check your internet connection and reopen the app.');
+        // Opened from a "reset your password" email?
+        let recovering = /type=recovery/.test(location.hash + location.search);
         sb = window.supabase.createClient(cfg.url.replace(/\/$/, ''), cfg.key.trim(), { auth: { persistSession: true, autoRefreshToken: true } });
+        sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') recovering = true });
         let session = null;
         try { session = (await sb.auth.getSession()).data.session } catch {}
-        if (!session) return step('gIn');
+        if (!session) {
+          if (recovering || /error_code=otp_expired/.test(location.hash)) { history.replaceState(null, '', location.pathname); return step('gIn', 'That reset link has expired or was already used. Tap "Forgot password?" to get a new one.') }
+          return step('gIn');
+        }
+        await new Promise(r => setTimeout(r, 0));
+        if (recovering) {
+          history.replaceState(null, '', location.pathname);
+          $('gNewWho').textContent = session.user.email || '';
+          step('gNew');
+          $('gNewForm').onsubmit = async e => {
+            e.preventDefault();
+            const p1 = $('gNewPass').value, p2 = $('gNewPass2').value, b = $('gNewBtn');
+            if (p1.length < 8) return step('gNew', 'Use at least 8 characters.');
+            if (p1 !== p2) return step('gNew', 'The two passwords are not the same.');
+            busy(b, true);
+            try { const r = await sb.auth.updateUser({ password: p1 }); if (r.error) return step('gNew', r.error.message); enter(session, 'Password changed.') }
+            catch (err) { step('gNew', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
+            finally { busy(b, false) }
+          };
+          return;
+        }
+        enter(session);
+      };
+      const enter = async (session, note) => {
         me = session.user; myEmail = (me.email || '').toLowerCase();
         $('gate').classList.remove('on');
         sb.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload() });
@@ -86,6 +112,17 @@ const PCAuth = (() => {
           if (r.error) return step('gIn', r.error.message);
           if (!r.data.session) return step('gIn', 'Account created. Open the confirmation email Supabase sent you, then sign in here.');
           go();
+        } catch (err) { step('gIn', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
+        finally { busy(b, false) }
+      });
+      $('gForgot').addEventListener('click', async () => {
+        const em = $('gEmail').value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { $('gEmail').focus(); return step('gIn', 'Type your email above first, then tap "Forgot password?".') }
+        const b = $('gForgot'); busy(b, true);
+        try {
+          const r = await sb.auth.resetPasswordForEmail(em, { redirectTo: appLink() });
+          if (r.error) return step('gIn', r.error.message);
+          step('gIn', 'If an account exists for ' + em + ', an email with a reset link is on its way. Open it on this device, then choose a new password. Check your spam folder too.');
         } catch (err) { step('gIn', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
         finally { busy(b, false) }
       });
