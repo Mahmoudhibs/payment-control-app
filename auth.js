@@ -1,7 +1,7 @@
 /* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '16';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '17';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
@@ -90,7 +90,7 @@ const PCAuth = (() => {
         markWorkspace();
         db = PCDB.make(sb, me.id, ws.owner, ws.role);
         resolve(db);
-        autoBackup();
+        autoBackup(); ownCopyNotice(); syncPill(); setInterval(syncPill, 2000);
       };
 
       $('gCfgForm').addEventListener('submit', e => {
@@ -318,14 +318,24 @@ const PCAuth = (() => {
     const n = db.counts(); if (!n.payees && !n.clients && !n.moves) return;
     const day = db.today();
     if (!db.listBackups().some(b => b.id === 'backup-' + day)) { try { await db.saveBackup(myEmail) } catch (e) { console.warn('Online backup failed', e) } }
-    if (localStorage.getItem(fileKey()) === day) return;
-    if (matchMedia('(pointer:coarse)').matches) {
-      $('bkTxt').textContent = 'Tap “Save backup file” and choose Save to Files (or another place) to keep today’s copy on this device.';
-      $('bkB').hidden = false; $('bkSave').hidden = false; $('bkNo').textContent = 'Not today';
-    } else {
-      const r = await saveFile(); localStorage.setItem(fileKey(), day);
-      $('bkTxt').textContent = r + ' This happens once a day.'; $('bkB').hidden = false; $('bkSave').hidden = true; $('bkNo').textContent = 'OK';
-    }
+    // No automatic file download: the online copy is enough. "Download backup" in Account still saves a file.
+  }
+  // Invited, but looking at your own separate copy? Say so, with a one-tap switch.
+  function ownCopyNotice() {
+    const sh = shares[0];
+    if (!sh || ws.owner !== me.id) { $('wsB').hidden = true; return }
+    $('wsTxt').textContent = 'You are looking at your OWN separate copy. Entries made here do not reach ' + (sh.owner_email || 'the shared data') + ', and theirs do not show here.';
+    $('wsGo').textContent = 'Switch to ' + (sh.owner_email || 'shared') + ' data';
+    $('wsGo').onclick = () => { localStorage.setItem(WS_KEY, sh.owner); location.reload() };
+    $('wsB').hidden = false;
+  }
+  // Small line on the main screen: is syncing working?
+  function syncPill() {
+    const p = $('syncP'); if (!p || !db) return;
+    const s = db.status(), t = s.checked ? s.checked.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    const whose = ws.owner === me.id ? '' : ' · ' + (ws.owner_email || 'shared') + ' data';
+    p.className = 'syncp' + (s.err ? ' bad' : '');
+    p.textContent = s.err ? '⚠ Not syncing: ' + s.err : (t ? 'Synced ' + t : 'Connecting…') + whose + ' · v' + APP_VER;
   }
 
   function openImport() { openAcct(); setTimeout(() => { $('aImp').scrollIntoView({ block: 'center' }); $('aFile').click() }, 50) }

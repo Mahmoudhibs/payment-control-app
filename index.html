@@ -142,6 +142,7 @@ main.wrap{padding-bottom:60px}
 .mnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mnav button{min-height:44px;min-width:44px;padding:0;border-radius:50%;font-size:22px;line-height:1}
 .mnav button:disabled{opacity:.3;cursor:default}
+.syncp{margin:2px 0 0;font-size:12px;color:#5f7f66}.syncp.bad{color:#c2410c;font-weight:700}
 .mtag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:rgba(52,211,153,.18);color:light-dark(#0b7a6f,#4fd6c7);margin-inline-start:8px;vertical-align:middle}
 .lay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--glass2);padding:3px;gap:3px}
 .lay button{border:0;border-radius:9px;min-height:38px;padding:0 12px;font-size:14px;background:transparent}
@@ -394,12 +395,13 @@ textarea{resize:vertical;min-height:120px}
   <div class="tools htools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bReport" type="button">Report</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
  </div>
  <div class="top">
-  <div><p id="sub">Subcontractor, vendor and collection position</p><div class="mnav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><h1 id="title">Payment control</h1><button type="button" id="mNext" aria-label="Next month">›</button></div></div>
+  <div><p id="sub">Subcontractor, vendor and collection position</p><p class="syncp" id="syncP" aria-live="polite"></p><div class="mnav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><h1 id="title">Payment control</h1><button type="button" id="mNext" aria-label="Next month">›</button></div></div>
  </div>
 </header>
 <main class="wrap">
  <div class="msg" id="msg">Loading your data…</div>
  <div data-tab="overview">
+ <div class="emptyb" id="wsB" hidden><div><b>Not the shared data</b><span id="wsTxt"></span></div><button class="pri" id="wsGo" type="button">Switch</button></div>
  <div class="emptyb" id="bkB" hidden><div><b>Daily backup</b><span id="bkTxt"></span></div><p class="bkbtn"><button class="pri" id="bkSave" type="button">Save backup file</button><button id="bkNo" type="button">Not today</button></p></div>
  <div class="emptyb" id="emptyB" hidden><div><b>Your data is not loaded yet</b><span>Choose the file <i>payment-control-start-data.json</i> once. After that, every phone and computer you sign in on shows it.</span><span><b>Were you invited by someone?</b> Don't load a file. Ask them to add your email in Account → Team, then close and reopen the app.</span></div><button class="pri" id="bLoadData" type="button">Load my data file</button></div>
  <section class="strip" id="strip" aria-label="Key figures"></section>

@@ -55,10 +55,11 @@ const PCDB = (() => {
         COLLS.forEach(c => cache[c].clear());
         rows.forEach(r => put(r.coll, r.id, r.data));
         sig = rows.map(r => r.coll + '/' + r.id + '@' + r.updated_at).join('|');
+        st.checked = new Date(); st.err = '';
         ready = true;
         COLLS.forEach(emit);
       })();
-      try { await loading } catch (e) { fail(e) } finally { loading = null }
+      try { await loading } catch (e) { st.err = e.message || String(e); fail(e) } finally { loading = null }
     }
 
     // Live changes from other devices. Deletes are listened to without a filter,
