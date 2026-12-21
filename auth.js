@@ -90,6 +90,7 @@ const PCAuth = (() => {
         markWorkspace();
         db = PCDB.make(sb, me.id, ws.owner, ws.role);
         resolve(db);
+        autoBackup();
       };
 
       $('gCfgForm').addEventListener('submit', e => {
@@ -155,6 +156,7 @@ const PCAuth = (() => {
     $('aTeam').hidden = ws.role !== 'owner';
     $('aInvited').hidden = true;
     if (ws.role === 'owner') loadTeam();
+    listBks();
     $('acct').classList.add('on');
   }
   const closeAcct = () => $('acct').classList.remove('on');
@@ -234,18 +236,62 @@ const PCAuth = (() => {
       finally { busy($('aDoImport'), false) }
     });
     $('aNoImport').addEventListener('click', () => { pendingFile = null; $('aPrev').hidden = true; $('aFile').value = '' });
-    $('aBackup').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(db.exportAll(), null, 1)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-      a.download = 'payment-control-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    $('aBackup').addEventListener('click', async () => { const r = await saveFile(); if (r) $('aMsg').textContent = r });
+    $('aBks').addEventListener('click', async e => {
+      const b = e.target.closest('button[data-rs]'); if (!b) return;
+      if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to restore'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = 'Restore' } }, 5000); return }
+      busy(b, true);
+      try { const n = await db.restoreBackup(b.dataset.rs, myEmail); $('aMsg').textContent = `Restored: the data is now as it was in that copy (${n} items). The data as it was just before is kept as a copy marked “before restore”.`; counts(); listBks() }
+      catch (err) { $('aMsg').textContent = 'Restore failed: ' + (err.message || err) }
+      finally { if (b.isConnected) busy(b, false) }
     });
+    $('bkSave').addEventListener('click', async () => { const r = await saveFile(); if (r) { localStorage.setItem(fileKey(), db.today()); $('bkB').hidden = true } });
+    $('bkNo').addEventListener('click', () => { localStorage.setItem(fileKey(), db.today()); $('bkB').hidden = true });
     $('aLink').addEventListener('click', async () => {
       const link = appLink() + '#cfg=' + encodeURIComponent(btoa(JSON.stringify(cfg)));
       try { await navigator.clipboard.writeText(link); $('aMsg').textContent = 'Setup link copied. Open it once on your other device; then sign in there.' }
       catch { $('aMsg').textContent = link }
     });
     $('aOut').addEventListener('click', async () => { busy($('aOut'), true); try { await sb.auth.signOut() } finally { location.reload() } });
+  }
+
+  // ---- Backups ----
+  const fileKey = () => 'pc_filebk_' + (ws ? ws.owner : '');
+  // Saves the backup file. On phones and tablets it opens the share sheet ("Save to Files"); on computers it downloads.
+  async function saveFile() {
+    const name = 'payment-control-backup-' + db.today() + '.json';
+    const blob = new Blob([JSON.stringify(db.exportAll(), null, 1)], { type: 'application/json' });
+    const file = new File([blob], name, { type: 'application/json' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); return 'Backup file saved.' }
+      catch (e) { if (e && e.name === 'AbortError') return ''; }
+    }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    return 'Saved as “' + name + '” in your Downloads.';
+  }
+  function listBks() {
+    const own = ws.role === 'owner'; $('aBk').hidden = !own; if (!own) return;
+    const l = db.listBackups(), f = s => { try { return new Date(s).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) } catch { return s } };
+    $('aBks').innerHTML = l.length ? l.map(b => `<div class="mrow"><span>${esc(f(b.at))}${/before-restore/.test(b.id) ? ' (before restore)' : ''}<small>${b.n.payees} payees · ${b.n.clients} clients · ${b.n.moves} entries${b.by ? ' · by ' + esc(b.by) : ''}</small></span><button type="button" data-rs="${esc(b.id)}">Restore</button></div>`).join('')
+      : '<p class="note">No copies yet. The first one is made today.</p>';
+  }
+  // Once a day, for the owner and editors: an online copy, then the backup file on this device.
+  async function autoBackup() {
+    if (!db || ws.role === 'view') return;
+    for (let i = 0; i < 120 && !db.isReady(); i++) await new Promise(r => setTimeout(r, 500));
+    if (!db.isReady()) return;
+    const n = db.counts(); if (!n.payees && !n.clients && !n.moves) return;
+    const day = db.today();
+    if (!db.listBackups().some(b => b.id === 'backup-' + day)) { try { await db.saveBackup(myEmail) } catch (e) { console.warn('Online backup failed', e) } }
+    if (localStorage.getItem(fileKey()) === day) return;
+    if (matchMedia('(pointer:coarse)').matches) {
+      $('bkTxt').textContent = 'Tap “Save backup file” and choose Save to Files (or another place) to keep today’s copy on this device.';
+      $('bkB').hidden = false; $('bkSave').hidden = false; $('bkNo').textContent = 'Not today';
+    } else {
+      const r = await saveFile(); localStorage.setItem(fileKey(), day);
+      $('bkTxt').textContent = r + ' This happens once a day.'; $('bkB').hidden = false; $('bkSave').hidden = true; $('bkNo').textContent = 'OK';
+    }
   }
 
   function openImport() { openAcct(); setTimeout(() => { $('aImp').scrollIntoView({ block: 'center' }); $('aFile').click() }, 50) }

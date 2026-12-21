@@ -313,6 +313,7 @@ a.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;borde
 .wstag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#ffe6d5;color:#c2410c;white-space:nowrap}
 body.viewonly #bNew,body.viewonly #bGroups,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.viewonly #bSettings,body.viewonly .acts,body.viewonly [data-col]{display:none!important}
 @media(max-width:480px){.invform{grid-template-columns:minmax(0,1fr) auto}.invform input{grid-column:1/-1}.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow span{grid-column:1/-1}}
+.bkbtn{display:flex;gap:8px;margin:0;flex-wrap:wrap}.mrow small{display:block;font-size:12px;color:#7a716a}
 .emptyb{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff3e8;border:2px solid #f2600c;border-radius:20px;padding:16px 18px;margin:0 0 16px}.emptyb div{display:grid;gap:4px;flex:1 1 260px}.emptyb b{font-size:17px}.emptyb span{font-size:14px;color:#5a524c}.emptyb button{font-size:16px;padding:12px 20px}
 /* groups, plans, history, report */
 .ghead{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:14px 14px 4px;font-size:14px}
@@ -398,6 +399,7 @@ textarea{resize:vertical;min-height:120px}
 <main class="wrap">
  <div class="msg" id="msg">Loading your data…</div>
  <div data-tab="overview">
+ <div class="emptyb" id="bkB" hidden><div><b>Daily backup</b><span id="bkTxt"></span></div><p class="bkbtn"><button class="pri" id="bkSave" type="button">Save backup file</button><button id="bkNo" type="button">Not today</button></p></div>
  <div class="emptyb" id="emptyB" hidden><div><b>Your data is not loaded yet</b><span>Choose the file <i>payment-control-start-data.json</i> once. After that, every phone and computer you sign in on shows it.</span></div><button class="pri" id="bLoadData" type="button">Load my data file</button></div>
  <section class="strip" id="strip" aria-label="Key figures"></section>
  <section class="glass plans" id="plansBox" aria-labelledby="plH"></section>
@@ -543,6 +545,10 @@ textarea{resize:vertical;min-height:120px}
  <div class="sec" id="aImp"><strong>Import data file</strong>
   <input id="aFile" type="file" accept=".json,application/json">
   <div id="aPrev" hidden><p class="note" id="aPrevTxt"></p><div class="arow"><button class="pri" id="aDoImport" type="button">Import</button><button id="aNoImport" type="button">Cancel</button></div></div>
+ </div>
+ <div class="sec" id="aBk" hidden><strong>Online backup copies</strong>
+  <p class="note">A copy is saved online once a day, automatically. The last 14 are kept. Restore puts all the data back exactly as it was in that copy.</p>
+  <div id="aBks" class="members"></div>
  </div>
  <div class="sec"><div class="arow"><button id="aBackup" type="button">Download backup</button><button id="aLink" type="button">Copy setup link for another device</button></div></div>
  <div class="sec"><div class="arow"><button id="aOut" type="button">Sign out</button><button id="aClose" type="button" style="margin-inline-start:auto">Close</button></div></div>
