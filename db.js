@@ -24,7 +24,7 @@ const PCDB = (() => {
     const cache = Object.fromEntries(COLLS.map(c => [c, new Map()]));
     const subs = Object.fromEntries(COLLS.map(c => [c, new Set()]));
     const docSubs = new Map();
-    let ready = false, loading = null;
+    let ready = false, loading = null, sig = '';
 
     const snapOf = c => ({ docs: [...cache[c]].map(([id, d]) => ({ id, data: () => d })), metadata: { fromCache: !ready } });
     function emit(c) {
@@ -46,13 +46,14 @@ const PCDB = (() => {
       loading = (async () => {
         const rows = [];
         for (let from = 0; ; from += 1000) {
-          const { data, error } = await sb.from(T).select('coll,id,data').eq('owner', owner).order('coll').order('id').range(from, from + 999);
+          const { data, error } = await sb.from(T).select('coll,id,data,updated_at').eq('owner', owner).order('coll').order('id').range(from, from + 999);
           if (error) throw wrapErr(error);
           rows.push(...data);
           if (data.length < 1000) break;
         }
         COLLS.forEach(c => cache[c].clear());
         rows.forEach(r => put(r.coll, r.id, r.data));
+        sig = rows.map(r => r.coll + '/' + r.id + '@' + r.updated_at).join('|');
         ready = true;
         COLLS.forEach(emit);
       })();
@@ -76,6 +77,18 @@ const PCDB = (() => {
       .subscribe(st => { if (st === 'SUBSCRIBED') { if (wasLive) load(); wasLive = true } });
     // Catch up after the phone was asleep or offline.
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ready) load() });
+    window.addEventListener('focus', () => { if (ready) load() });
+    // Safety net in case live updates do not arrive: every 8 seconds, while the app is on screen,
+    // ask only for the list of rows and their change times (small), and reload if anything changed.
+    setInterval(async () => {
+      if (!ready || loading || document.visibilityState !== 'visible') return;
+      try {
+        const { data, error } = await sb.from(T).select('coll,id,updated_at').eq('owner', owner).order('coll').order('id').range(0, 9999);
+        if (error || !data) return;
+        const s = data.map(r => r.coll + '/' + r.id + '@' + r.updated_at).join('|');
+        if (s !== sig) load();
+      } catch {}
+    }, 8000);
     window.addEventListener('online', () => { if (ready) load() });
 
     load();
