@@ -1,7 +1,7 @@
 /* Homevy Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '22';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '23';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;

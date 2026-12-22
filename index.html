@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#efece6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Payments">
+<meta name="apple-mobile-web-app-title" content="Homevy Control">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -388,9 +388,9 @@ textarea{resize:vertical;min-height:120px}
 }
 
 /* ---------- Payments | HR switch and HR section ---------- */
-.modsw{display:flex;gap:2px;padding:3px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
-.modsw button{min-height:36px;border:0;background:transparent;border-radius:99px;padding:0 16px;font-size:14px}
-.modsw button[aria-pressed=true]{background:#FFF200;color:#000}
+.modsw{display:flex;gap:2px;padding:4px;border-radius:99px;background:var(--dark)}
+.modsw button{min-height:38px;border:0;background:transparent;color:#fff;border-radius:99px;padding:0 18px;font-size:15px}
+.modsw button[aria-pressed=true]{background:var(--acc);color:#fff}
 #hrApp{display:none}
 body.hrmode #hrApp{display:block;padding-bottom:60px}
 body.hrmode header .tabbar,body.hrmode header .top,body.hrmode header .htools>:not(#bAcct),body.hrmode main.wrap,body.hrmode #bNew{display:none!important}
@@ -398,8 +398,8 @@ body.hrmode header .tabbar,body.hrmode header .top,body.hrmode header .htools>:n
 .hrtabs button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:99px;min-height:40px;padding:0 16px;font-size:14px;font-weight:500}
 .hrtabs button[aria-selected=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
 .hrsub{margin:6px 0 0;color:var(--mute);font-size:14px}
-#hrTitle{font-size:clamp(28px,4vw,40px);font-weight:500;margin:0 0 14px}
-.hrmsg{background:#FFF200;color:#000;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:500}
+#hrTitle{font-size:clamp(30px,4vw,44px);font-weight:500;margin:0 0 14px}
+.hrmsg{background:#fff1e6;color:#9a3412;border:1px solid rgba(242,96,12,.25);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:500}
 .hrstrip{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
 .hrgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:18px;margin-bottom:18px}
 #hrApp section.glass{margin-bottom:18px}.hrgrid section.glass{margin-bottom:0}
@@ -414,13 +414,13 @@ body.hrmode header .tabbar,body.hrmode header .top,body.hrmode header .htools>:n
 .ht.pay td{padding:5px 4px}.ht.pay td:first-child,.ht.pay th:first-child{position:sticky;left:0;z-index:1;min-width:210px;background:var(--card);box-shadow:1px 0 0 var(--line)}.ht.pay th{white-space:normal;min-width:70px;vertical-align:bottom}#hrApp section.glass{background:var(--card)}.ht.pay .pin{width:84px;min-height:36px;padding:4px 6px;text-align:end;font-size:14px}.ht.pay .pnote{width:150px;min-height:36px;padding:4px 6px;font-size:14px}
 .lnk{border:0;background:none;padding:0;min-height:0;font-weight:600;text-align:start;color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .hst{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap;background:var(--sand)}
-.hst.a{background:#dcfce7;color:#166534}.hst.l{background:#FFF200;color:#000}.hst.x{background:#1c1917;color:#fff}.hst.o{background:var(--sand);color:var(--mute)}
+.hst.a{background:#e9f7ee;color:#166534}.hst.l{background:#fff1e6;color:#c2410c}.hst.x{background:var(--acc);color:#fff}.hst.o{background:var(--sand);color:var(--mute)}
 .hrchart{display:flex;align-items:flex-end;gap:6px;height:200px;margin-top:12px}
 .hb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
 .hb b{font-size:11px;font-weight:600;color:var(--mute)}.hb span{font-size:11px;color:var(--mute)}
-.hb .tr{flex:1;width:100%;display:flex;align-items:flex-end}.hb i{display:block;width:100%;background:var(--dark);border-radius:6px 6px 2px 2px;min-height:2px}.hb i.last{background:#FFF200;outline:1px solid #000}
+.hb .tr{flex:1;width:100%;display:flex;align-items:flex-end}.hb i{display:block;width:100%;background:linear-gradient(180deg,var(--acc2),var(--acc));border-radius:8px 8px 3px 3px;min-height:2px}.hb i.last{background:var(--dark)}
 .hd{display:grid;grid-template-columns:150px minmax(0,1fr) 32px;gap:10px;align-items:center;font-size:14px;margin-top:8px}
-.hd div{height:10px;background:var(--sand);border-radius:99px;overflow:hidden}.hd i{display:block;height:100%;background:var(--dark)}.hd b{text-align:end}
+.hd div{height:10px;background:var(--sand);border-radius:99px;overflow:hidden}.hd i{display:block;height:100%;background:var(--acc);border-radius:99px;min-width:10px}.hd b{text-align:end}
 .hl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.hl li small{display:block;color:var(--mute);font-size:12px}
 .hkv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;font-size:14px;margin:8px 0}.hkv span{color:var(--mute)}.hkv b{text-align:end;font-weight:600;overflow-wrap:anywhere}
 .hbig{font-size:34px;font-weight:600;margin:10px 0}.hbig small{font-size:14px;color:var(--mute);font-weight:500}

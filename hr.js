@@ -414,8 +414,8 @@ const PCHR = (() => {
   function loadLibs() {
     if (!libs) { const add = src => new Promise((res, rej) => { if ([...document.scripts].some(s => s.src.endsWith(src))) return res(); const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(sc) });
       libs = (window.jspdf ? Promise.resolve() : add('vendor/jspdf.umd.min.js')).then(() => window.jspdf.jsPDF.API.autoTable ? null : add('vendor/jspdf.plugin.autotable.min.js')).catch(e => { libs = null; throw e }) }
-    const lg = logo ? Promise.resolve() : fetch('icons/logo-wide.png').then(r => r.blob()).then(b => new Promise(r => { const f = new FileReader(); f.onload = () => { logo = f.result; r() }; f.readAsDataURL(b) })).catch(() => {});
-    return Promise.all([libs, lg]);
+    if (!logo) fetch('icons/logo-wide.png').then(r => r.blob()).then(b => new Promise(r => { const f = new FileReader(); f.onload = () => { logo = f.result; r() }; f.readAsDataURL(b) })).catch(() => {});
+    return libs;
   }
   const pt = s => String(s ?? '').replace(/\u2212/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x00-\xff\u2013\u2014\u2022]/g, '').replace(/\s+/g, ' ').trim();
   function newDoc(t, sub, land) {
@@ -461,9 +461,18 @@ const PCHR = (() => {
     if (pt(l.notes)) { doc.text(pt('Notes: ' + l.notes), 14, doc._y); doc._y += 6 }
     doc._y += 18; doc.text('Employee signature: ____________________', 14, doc._y); doc.text('Accountant / HR: ____________________', 108, doc._y); doc._y += 8; doc.setFontSize(8.5); doc.setTextColor(90); doc.text('Received the above amount in full.', 14, doc._y); doc.setTextColor(0);
   }
-  async function pdf(kind, o = {}) {
-    msg('Preparing the PDF…');
-    try { await loadLibs() } catch (e) { msg('Could not load the PDF tools. Check your internet connection and try again.'); return }
+  // Like the Payments report: the PDF is made and shared straight from the tap (iPad and iPhone
+  // only allow sharing right after a tap). If the PDF tools are not loaded yet, they load first
+  // and the person taps once more.
+  const libsReady = () => !!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable);
+  function pdf(kind, o = {}) {
+    if (!libsReady()) {
+      msg('Preparing the PDF…');
+      const t = setTimeout(() => msg('The PDF tools are taking long to load. Check your internet connection, then tap the button again.'), 15000);
+      loadLibs().then(() => { clearTimeout(t); msg('Ready: tap the same button again to save the PDF.') }, () => { clearTimeout(t); msg('Could not load the PDF tools. Check your internet connection and try again.') });
+      return;
+    }
+    msg('');
     try {
       const T = todayS(), m = o.m;
       if (kind === 'payslip') { const d = newDoc('Salary slip', mName(m)); slipPage(d, o.id, m); return finish(d, 'Payslip ' + pt(title(empName(o.id))) + ' ' + mName(m) + '.pdf') }
@@ -532,6 +541,7 @@ const PCHR = (() => {
       if (access !== 'owner') { $('hrBody').innerHTML = `<section class="glass"><p class="note">HR is not available yet (${esc(error.message)}). Ask the owner to switch it on.</p></section>`; return }
       return setupCard(error.message);
     }
+    loadLibs().catch(() => {});
     db = PCDB.make(c.sb, c.uid, c.owner, access, { table: 'pc_hr', colls: COLLS, bk: 'set', format: FMT });
     state = 'on';
     let tm = 0; const re = () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('hrmode') && !$('hrDlg').classList.contains('on')) draw() }, 60) };
