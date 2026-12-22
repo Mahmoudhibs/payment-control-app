@@ -1,10 +1,17 @@
 /* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '20';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '21';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
+  // People's names (saved by the owner in Account → Team, stored with the data's settings).
+  // The owner of the data is "Admin" unless given another name.
+  let names = {};
+  const setNames = n => { names = n && typeof n === 'object' ? n : {} };
+  const dataOwnerEmail = () => (ws ? (ws.owner === (me && me.id) ? myEmail : (ws.owner_email || '')) : '').toLowerCase();
+  const nameOf = em => { em = String(em || '').toLowerCase(); if (!em) return ''; return names[em] || (em === dataOwnerEmail() ? 'Admin' : em) };
+  const adminName = () => nameOf(dataOwnerEmail()) || 'Admin';
   // Cleans an email typed or auto-filled: removes spaces and invisible characters
   // (for example direction marks added by Arabic keyboards) and makes it lower case.
   const cleanEmail = v => String(v || '').normalize('NFKC').replace(/[\s\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '').toLowerCase();
@@ -47,7 +54,7 @@ const PCAuth = (() => {
     let tag = $('wsTag');
     if (ws.role === 'owner') { tag?.remove(); return }
     if (!tag && b) { tag = document.createElement('span'); tag.id = 'wsTag'; tag.className = 'wstag'; b.appendChild(tag) }
-    if (tag) tag.textContent = 'Shared by ' + (ws.owner_email || 'another account') + (ws.role === 'view' ? ' · view only' : ' · can edit');
+    if (tag) tag.textContent = 'Shared by ' + adminName() + (ws.role === 'view' ? ' · view only' : ' · can edit');
   }
 
   function start() {
@@ -168,7 +175,7 @@ const PCAuth = (() => {
 
   function openAcct() {
     if (!db) return;
-    $('aWho').textContent = 'Signed in as ' + (me.email || '');
+    $('aWho').textContent = 'Signed in as ' + (nameOf(myEmail) !== myEmail ? nameOf(myEmail) + ' (' + myEmail + ')' : myEmail);
     counts();
     $('aPrev').hidden = true; $('aMsg').textContent = ''; pendingFile = null; $('aFile').value = '';
     $('aImp').hidden = ws.role === 'view';
@@ -191,7 +198,7 @@ const PCAuth = (() => {
   function syncLine() {
     const s = db.status(), t = d => d ? d.toLocaleTimeString('en-GB') : 'not yet';
     const live = s.live === 'SUBSCRIBED' ? 'on' : 'off (' + String(s.live).toLowerCase() + ')';
-    $('aSync').textContent = `App version ${APP_VER} · Data of: ${ws.owner === me.id ? 'you' : (ws.owner_email || 'shared')} (${ws.role}) · Live updates: ${live} · Last check: ${t(s.checked)}${s.err ? ' · Problem: ' + s.err : ''}`;
+    $('aSync').textContent = `App version ${APP_VER} · Data of: ${ws.owner === me.id ? 'you' : adminName()} (${ws.role}) · Live updates: ${live} · Last check: ${t(s.checked)}${s.err ? ' · Problem: ' + s.err : ''}`;
   }
   const closeAcct = () => $('acct').classList.remove('on');
 
@@ -238,10 +245,10 @@ const PCAuth = (() => {
       m.email = c; fixed++;
     }
     if (fixed) $('aMsg').textContent = 'Fixed ' + fixed + ' team email(s) that had hidden characters. Ask them to close and reopen the app.';
-    $('aMembers').innerHTML = data.length ? data.map(m => `<div class="mrow"><span title="${esc(m.email)}">${esc(m.email)}</span>
+    $('aMembers').innerHTML = `<div class="mrow"><span><b>${esc(nameOf(myEmail))}</b><small>${esc(myEmail)} · you, owner</small></span><input class="nm" data-name="${esc(myEmail)}" value="${esc(names[myEmail] || '')}" placeholder="Admin" aria-label="Your name"></div>` + (data.length ? data.map(m => `<div class="mrow"><span title="${esc(m.email)}"><b>${esc(names[m.email] || 'No name yet')}</b><small>${esc(m.email)}</small></span><input class="nm" data-name="${esc(m.email)}" value="${esc(names[m.email] || '')}" placeholder="Name" aria-label="Name for ${esc(m.email)}">
       <select data-role="${esc(m.email)}" aria-label="Access for ${esc(m.email)}"><option value="view"${m.role === 'view' ? ' selected' : ''}>View only</option><option value="edit"${m.role === 'edit' ? ' selected' : ''}>Can edit</option></select>
       <button class="sm" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join('')
-      : '<p class="note">Nobody else has access yet.</p>';
+      : '<p class="note">Nobody else has access yet.</p>');
   }
 
   function inviteText(email, role) {
@@ -257,16 +264,17 @@ const PCAuth = (() => {
 
     $('aInvForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const email = cleanEmail($('aInvEmail').value), role = $('aInvRole').value;
+      const email = cleanEmail($('aInvEmail').value), role = $('aInvRole').value, nm = $('aInvName').value.trim();
       if (emailProblem(email)) { $('aMsg').textContent = emailProblem(email); return }
       if (email === myEmail) { $('aMsg').textContent = 'That is your own email.'; return }
       const b = $('aInvBtn'); busy(b, true);
       try {
         const { error } = await sb.from('pc_members').upsert({ owner: me.id, owner_email: myEmail, email, role });
         if (error) { $('aMsg').textContent = 'Could not add this person (' + error.message + ').'; return }
-        $('aInvEmail').value = ''; $('aMsg').textContent = '';
+        $('aInvEmail').value = ''; $('aInvName').value = ''; $('aMsg').textContent = '';
+        if (nm) await saveName(email, nm);
         const txt = inviteText(email, role);
-        $('aInvWho').textContent = email + ' now has access (' + (role === 'view' ? 'view only' : 'can edit') + '). Send them the invitation:';
+        $('aInvWho').textContent = (nm ? nm + ' (' + email + ')' : email) + ' now has access (' + (role === 'view' ? 'view only' : 'can edit') + '). Send them the invitation:';
         $('aWa').href = 'https://wa.me/?text=' + encodeURIComponent(txt);
         $('aCopyInv').dataset.txt = txt;
         $('aInvited').hidden = false;
@@ -278,6 +286,8 @@ const PCAuth = (() => {
       catch { $('aMsg').textContent = $('aCopyInv').dataset.txt || '' }
     });
     $('aMembers').addEventListener('change', async e => {
+      const ni = e.target.closest('input[data-name]');
+      if (ni) { const r = await saveName(ni.dataset.name, ni.value); $('aMsg').textContent = r; return }
       const s = e.target.closest('select[data-role]'); if (!s) return;
       const { error } = await sb.from('pc_members').upsert({ owner: me.id, owner_email: myEmail, email: s.dataset.role, role: s.value });
       $('aMsg').textContent = error ? 'Could not change access (' + error.message + ').' : 'Access changed for ' + s.dataset.role + '.';
@@ -362,8 +372,8 @@ const PCAuth = (() => {
   function ownCopyNotice() {
     const sh = shares[0];
     if (!sh || ws.owner !== me.id) { $('wsB').hidden = true; return }
-    $('wsTxt').textContent = 'You are looking at your OWN separate copy. Entries made here do not reach ' + (sh.owner_email || 'the shared data') + ', and theirs do not show here.';
-    $('wsGo').textContent = 'Switch to ' + (sh.owner_email || 'shared') + ' data';
+    $('wsTxt').textContent = 'You are looking at your OWN separate copy. Entries made here do not reach the shared data of ' + (sh.owner_email || 'the admin') + ', and theirs do not show here.';
+    $('wsGo').textContent = 'Switch to the shared data';
     $('wsGo').onclick = () => { localStorage.setItem(WS_KEY, sh.owner); location.reload() };
     $('wsB').hidden = false;
   }
@@ -371,13 +381,20 @@ const PCAuth = (() => {
   function syncPill() {
     const p = $('syncP'); if (!p || !db) return;
     const s = db.status(), t = s.checked ? s.checked.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-    const whose = ws.owner === me.id ? '' : ' · ' + (ws.owner_email || 'shared') + ' data';
+    const whose = ws.owner === me.id ? '' : ' · ' + adminName() + '\'s data';
     p.className = 'syncp' + (s.err ? ' bad' : '');
     p.textContent = s.err ? '⚠ Not syncing: ' + s.err : (t ? 'Synced ' + t : 'Connecting…') + whose + ' · v' + APP_VER;
+  }
+
+  async function saveName(em, v) {
+    const n = { ...names }, t = String(v || '').trim().slice(0, 40);
+    if (t) n[em] = t; else delete n[em];
+    try { await db.doc('settings/main').update({ names: n }); names = n; loadTeam(); return t ? 'Saved: ' + em + ' shows as “' + t + '”.' : 'Name removed for ' + em + '.' }
+    catch (err) { return 'Could not save the name (' + (err.message || err) + ').' }
   }
 
   function openImport() { openAcct(); setTimeout(() => { $('aImp').scrollIntoView({ block: 'center' }); $('aFile').click() }, 50) }
   const isOwner = () => !!ws && ws.role === 'owner';
   const email = () => (me && me.email) || '';
-  return { start, wireAcct, openImport, isOwner, email };
+  return { start, wireAcct, openImport, isOwner, email, setNames, nameOf };
 })();

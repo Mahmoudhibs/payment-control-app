@@ -315,7 +315,7 @@ a.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;borde
 .wstag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#ffe6d5;color:#c2410c;white-space:nowrap}
 body.viewonly #bNew,body.viewonly #bGroups,body.viewonly #bAddPayee,body.viewonly #bAddClient,body.viewonly #bSettings,body.viewonly .acts,body.viewonly [data-col]{display:none!important}
 @media(max-width:480px){.invform{grid-template-columns:minmax(0,1fr) auto}.invform input{grid-column:1/-1}.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow span{grid-column:1/-1}}
-.bkbtn{display:flex;gap:8px;margin:0;flex-wrap:wrap}.mrow small{display:block;font-size:12px;color:#7a716a}
+.bkbtn{display:flex;gap:8px;margin:0;flex-wrap:wrap}.mrow input.nm{width:130px;flex:0 0 auto}.mrow small{display:block;font-size:12px;color:#7a716a}
 .tsetup ol{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:10px}.tsetup li{display:grid;gap:4px;justify-items:start}.btnlink{display:inline-block;padding:10px 18px;border-radius:999px;background:#fff;border:1px solid #d9d2ca;color:#1c1917;text-decoration:none;font-weight:600}
 .emptyb{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff3e8;border:2px solid #f2600c;border-radius:20px;padding:16px 18px;margin:0 0 16px}.emptyb div{display:grid;gap:4px;flex:1 1 260px}.emptyb b{font-size:17px}.emptyb span{font-size:14px;color:#5a524c}.emptyb span b{font-size:inherit;color:#1c1917}.emptyb button{font-size:16px;padding:12px 20px}
 /* groups, plans, history, report */
@@ -539,6 +539,7 @@ textarea{resize:vertical;min-height:120px}
   <p class="note">People you add here sign in with their own email and see your data.</p>
   <div id="aMembers" class="members"></div>
   <form id="aInvForm" class="invform" novalidate>
+   <input id="aInvName" type="text" autocomplete="off" placeholder="Name (e.g. Ahmed)" aria-label="Name of the person to add">
    <input id="aInvEmail" type="email" inputmode="email" autocomplete="off" placeholder="Their email" aria-label="Email of the person to add">
    <select id="aInvRole" aria-label="Access"><option value="view">View only</option><option value="edit">Can edit</option></select>
    <button class="pri" id="aInvBtn" type="submit">Add</button>
@@ -644,14 +645,14 @@ function render(){
  $('ctotals').innerHTML=`<span>Still to collect (${esc(cur())})</span><span class="num">${esc(fmt(ct.rem))}</span>`;
  // activity
  const names={};for(const p of S.payees)names[p.id]=p.name;for(const c of S.clients)names[c.id]=c.name||'(no name)';
- {const sel=$('ap'),keep=sel.value,ppl=[...new Set(S.moves.map(m=>m.by||''))].filter(Boolean).sort();const sig=ppl.join('|');
-  if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML='<option value="">Everyone</option>'+ppl.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join('')+'<option value="\u0000">Not recorded</option>';sel.value=[...sel.options].some(o=>o.value===keep)?keep:''}}
+ {const sel=$('ap'),keep=sel.value,ppl=[...new Set(S.moves.map(m=>m.by||''))].filter(Boolean).sort();const sig=ppl.map(e=>e+'='+nm(e)).join('|');
+  if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML='<option value="">Everyone</option>'+ppl.map(e=>`<option value="${esc(e)}">${esc(nm(e))}</option>`).join('')+'<option value="\u0000">Not recorded</option>';sel.value=[...sel.options].some(o=>o.value===keep)?keep:''}}
  const aq=$('aq').value.trim().toLowerCase(),ak=$('ak').value,ap=$('ap').value,am=$('am').value;
  let acts=S.moves.filter(m=>(am==='all'||mOf(m)===M)&&(!ak||m.kind===ak)&&(!ap||(ap==='\u0000'?!m.by:m.by===ap))&&(!aq||((names[m.ref]||'')+' '+(m.note||'')).toLowerCase().includes(aq)));
  acts.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0));
  const sumK=k=>acts.filter(m=>m.kind===k).reduce((a,m)=>a+(+m.amount||0),0),sums=[sumK('paid'),sumK('update'),sumK('collected')];
  const actAll=acts.length;acts=acts.slice(0,document.body.classList.contains('tabs')?200:8);
- $('act').innerHTML=acts.length?acts.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(names[m.ref]||'(deleted)')}<small>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?' · by '+esc(m.by):''}</small></span><b class="num">${esc(fmt(m.amount))}</b></div>`).join(''):'<p class="note">No entries match.</p>';
+ $('act').innerHTML=acts.length?acts.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(names[m.ref]||'(deleted)')}<small>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?' · by '+esc(nm(m.by)):''}</small></span><b class="num">${esc(fmt(m.amount))}</b></div>`).join(''):'<p class="note">No entries match.</p>';
  $('actN').textContent=actAll?`${actAll} entr${actAll>1?'ies':'y'}${actAll>acts.length?' (showing the latest '+acts.length+')':''} · Paid ${fmt(sums[0])} · Updates ${fmt(sums[1])} · Received ${fmt(sums[2])}. Older entries don’t show who made them.`:'';
  if(dlg&&dlg.hist)drawHist();
  renderPlans();if(hovId)drawHov();if($('rep').classList.contains('on'))drawReport();
@@ -772,6 +773,7 @@ async function write(path,fn){
 }
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const who=()=>(typeof PCAuth!=='undefined'&&PCAuth.email&&PCAuth.email())||'';
+const nm=e=>(e&&typeof PCAuth!=='undefined'&&PCAuth.nameOf)?PCAuth.nameOf(e):(e||'');
 
 /* ---------- dialogs ---------- */
 const F={
@@ -794,7 +796,7 @@ function close(){dlg=null;$('ovl').classList.remove('on');snap()}
 function drawHist(){
  const h=$('dHist');if(!dlg||!dlg.hist){h.innerHTML='';return}
  const ms=S.moves.filter(m=>m.ref===dlg.hist).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0));
- h.innerHTML=ms.length?`<p class="note" style="margin:10px 0 0">History</p>`+ms.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?'<small class="by">by '+esc(m.by)+'</small>':''}</span><b class="num">${esc(fmt(m.amount))}</b><button class="sm" type="button" data-delm="${esc(m.id)}" aria-label="Delete entry">Delete</button></div>`).join(''):'<p class="note" style="margin:10px 0 0">No entries yet.</p>';
+ h.innerHTML=ms.length?`<p class="note" style="margin:10px 0 0">History</p>`+ms.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?'<small class="by">by '+esc(nm(m.by))+'</small>':''}</span><b class="num">${esc(fmt(m.amount))}</b><button class="sm" type="button" data-delm="${esc(m.id)}" aria-label="Delete entry">Delete</button></div>`).join(''):'<p class="note" style="margin:10px 0 0">No entries yet.</p>';
 }
 function vals(){const o={};for(const [k] of F[dlg.form])o[k]=$('f_'+k).value.trim();return o}
 $('dForm').addEventListener('submit',async e=>{
@@ -908,12 +910,12 @@ function drawHov(){
  // plans
  const pi=planInfo(p),done=(p.plans||[]).filter(x=>x.done).sort((a,b)=>String(b.paidOn||'').localeCompare(String(a.paidOn||'')));
  const t=today();
- $('hPlans').innerHTML=(pi.open.length?pi.open.map(x=>{const cls=x.due&&x.due<t?'over':pi.week.includes(x)?'soon':'';return `<div class="pl ${cls}"><div><b class="num">${esc(fmt(x.amount))}</b><small>${esc(showDate(x.due))} · ${esc(dueTxt(x.due))}${x.note?' · '+esc(x.note):''}${x.by?' · added by '+esc(x.by):''}</small></div><button class="sm pri ed" type="button" data-pdone="${esc(p.id)}|${esc(x.id)}">Mark paid</button><button class="sm ed" type="button" data-pdel="${esc(x.id)}">Delete</button></div>`}).join(''):'<p class="note">No open planned payments.</p>')+
-  (done.length?`<details><summary>Paid plans (${done.length})</summary>${done.map(x=>`<div class="pl done"><div><b class="num">${esc(fmt(x.amount))}</b><small>Planned ${esc(showDate(x.due))} · paid ${esc(showDate(x.paidOn))}${x.paidBy?' by '+esc(x.paidBy):''}${x.note?' · '+esc(x.note):''}</small></div></div>`).join('')}</details>`:'');
+ $('hPlans').innerHTML=(pi.open.length?pi.open.map(x=>{const cls=x.due&&x.due<t?'over':pi.week.includes(x)?'soon':'';return `<div class="pl ${cls}"><div><b class="num">${esc(fmt(x.amount))}</b><small>${esc(showDate(x.due))} · ${esc(dueTxt(x.due))}${x.note?' · '+esc(x.note):''}${x.by?' · added by '+esc(nm(x.by)):''}</small></div><button class="sm pri ed" type="button" data-pdone="${esc(p.id)}|${esc(x.id)}">Mark paid</button><button class="sm ed" type="button" data-pdel="${esc(x.id)}">Delete</button></div>`}).join(''):'<p class="note">No open planned payments.</p>')+
+  (done.length?`<details><summary>Paid plans (${done.length})</summary>${done.map(x=>`<div class="pl done"><div><b class="num">${esc(fmt(x.amount))}</b><small>Planned ${esc(showDate(x.due))} · paid ${esc(showDate(x.paidOn))}${x.paidBy?' by '+esc(nm(x.paidBy)):''}${x.note?' · '+esc(x.note):''}</small></div></div>`).join('')}</details>`:'');
  // entries
  const all=[...ms].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||(b.at||0)-(a.at||0));
- $('hEntries').innerHTML=all.length?all.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':'Paid')}</span><span>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?'<small class="by">by '+esc(m.by)+'</small>':''}</span><b class="num">${esc(fmt(m.amount))}</b><button class="sm ed" type="button" data-hdelm="${esc(m.id)}" aria-label="Delete entry">Delete</button></div>`).join(''):'<p class="note">No entries yet.</p>';
- $('hEdited').textContent=p.editedBy?'Details last changed by '+p.editedBy+(p.editedAt?' on '+new Date(p.editedAt).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):''):'';
+ $('hEntries').innerHTML=all.length?all.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':'Paid')}</span><span>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?'<small class="by">by '+esc(nm(m.by))+'</small>':''}</span><b class="num">${esc(fmt(m.amount))}</b><button class="sm ed" type="button" data-hdelm="${esc(m.id)}" aria-label="Delete entry">Delete</button></div>`).join(''):'<p class="note">No entries yet.</p>';
+ $('hEdited').textContent=p.editedBy?'Details last changed by '+nm(p.editedBy)+(p.editedAt?' on '+new Date(p.editedAt).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):''):'';
 }
 $('hov').addEventListener('click',async e=>{
  if(e.target===$('hov')){closeHov();return}
@@ -951,8 +953,8 @@ function drawReport(){
  <h2>Payees${gl.length?' by group':''}</h2><table><thead><tr><th>Payee</th><th class="n">Opening</th><th class="n">Updates</th><th class="n">Paid</th><th class="n">Balance</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No payees.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td class="n">${esc(fmt(t.open))}</td><td class="n">${esc(fmt(t.chg))}</td><td class="n">${esc(fmt(t.paid))}</td><td class="n">${esc(fmt(t.bal))}</td></tr></tfoot></table>${skipped?`<p class="rn">${skipped} payee${skipped>1?'s':''} with nothing this month not listed.</p>`:''}
  <h2>Collections</h2><table><thead><tr><th>Client</th><th>Due</th><th class="n">Expected</th><th class="n">This month</th><th class="n">Collected to date</th><th class="n">Remaining</th></tr></thead><tbody>${C.map(c=>`<tr><td>${esc(c.name||'(no name)')}</td><td>${esc(showDate(c.due))}</td><td class="n">${esc(fmt(c.exp))}</td><td class="n">${esc(fmt(c.got))}</td><td class="n">${esc(fmt(c.toDate))}</td><td class="n b">${esc(fmt(c.rem))}</td></tr>`).join('')||'<tr><td colspan="6">No clients.</td></tr>'}</tbody></table>
  ${plShow.length?`<h2>Planned payments (overdue and next 31 days)</h2><table><thead><tr><th>Due</th><th>Payee</th><th>Note</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${plShow.map(x=>`<tr><td>${esc(showDate(x.due))}</td><td>${esc(x.pname)}</td><td>${esc(x.note||'')}</td><td>${x.due&&x.due<td?'<b class="red">Overdue</b>':x.due<=wk?'This week':'Planned'}</td><td class="n">${esc(fmt(x.amount))}</td></tr>`).join('')}</tbody></table>`:''}
- <h2>All entries of ${esc(mName(M))} (${ent.length})</h2><table><thead><tr><th>Date</th><th>Type</th><th>Name</th><th>Note</th><th>By</th><th class="n">Amount</th></tr></thead><tbody>${ent.map(m=>`<tr><td>${esc(showDate(m.date))}</td><td>${esc(kn(m.kind))}</td><td>${esc(names[m.ref]||'(deleted)')}</td><td>${esc(m.note||'')}</td><td>${esc(m.by||'')}</td><td class="n">${esc(fmt(m.amount))}</td></tr>`).join('')||'<tr><td colspan="6">No entries.</td></tr>'}</tbody></table>
- <p class="rf">Made ${esc(new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}${who()?' by '+esc(who()):''} · Payment Control</p>`;
+ <h2>All entries of ${esc(mName(M))} (${ent.length})</h2><table><thead><tr><th>Date</th><th>Type</th><th>Name</th><th>Note</th><th>By</th><th class="n">Amount</th></tr></thead><tbody>${ent.map(m=>`<tr><td>${esc(showDate(m.date))}</td><td>${esc(kn(m.kind))}</td><td>${esc(names[m.ref]||'(deleted)')}</td><td>${esc(m.note||'')}</td><td>${esc(nm(m.by))}</td><td class="n">${esc(fmt(m.amount))}</td></tr>`).join('')||'<tr><td colspan="6">No entries.</td></tr>'}</tbody></table>
+ <p class="rf">Made ${esc(new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}${who()?' by '+esc(nm(who())):''} · Payment Control</p>`;
  const txt=`Payment report – ${mName(M)} (${cu})\n\nTotal due: ${fmt(t.open+t.chg)}\nPaid: ${fmt(t.paid)}\nCollected: ${fmt(ct.got)}\nNet cash: ${fmt(net)}\nOutstanding to payees: ${fmt(t.bal)}\nStill to collect: ${fmt(ct.rem)}\nShortfall after collections: ${fmt(after)}`+(pl.filter(x=>x.due&&x.due<td).length?`\nOverdue planned payments: ${fmt(pl.filter(x=>x.due&&x.due<td).reduce((a,x)=>a+(+x.amount||0),0))}`:'');
  $('repWa').href='https://wa.me/?text='+encodeURIComponent(txt);
 }
@@ -1014,8 +1016,8 @@ function buildPdf(){
  const ent=S.moves.filter(m=>mOf(m)===M).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.at||0)-(b.at||0));
  const kn=k=>k==='update'?'Update':k==='paid'?'Paid':'Received';
  head('All entries of '+mName(M)+' ('+ent.length+')');
- tbl([['Date'],['Type'],['Name'],['Note'],['By'],['Amount',1]],ent.map(m=>[showDate(m.date),kn(m.kind),pt(names[m.ref]||'(deleted)'),pt(m.note||''),pt(m.by||''),fmt(m.amount)]).concat(ent.length?[]:[['No entries.','','','','','']]),{columnStyles:{5:{halign:'right'},4:{cellWidth:38}}});
- const n=doc.getNumberOfPages(),made='Made '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(who()?' by '+who():'')+' · Payment Control';
+ tbl([['Date'],['Type'],['Name'],['Note'],['By'],['Amount',1]],ent.map(m=>[showDate(m.date),kn(m.kind),pt(names[m.ref]||'(deleted)'),pt(m.note||''),pt(nm(m.by)),fmt(m.amount)]).concat(ent.length?[]:[['No entries.','','','','','']]),{columnStyles:{5:{halign:'right'},4:{cellWidth:38}}});
+ const n=doc.getNumberOfPages(),made='Made '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(who()?' by '+nm(who()):'')+' · Payment Control';
  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110);doc.text(pt(made),L,290);doc.text('Page '+i+' of '+n,R,290,{align:'right'})}
  const name='Payment report '+mName(M)+'.pdf';
  return {blob:doc.output('blob'),name};
@@ -1110,7 +1112,7 @@ setLay('tabs');
  db=await PCAuth.start();
  setMsg('Loading your data…');
  sub('payees','p');sub('clients','c');sub('moves','m');
- db.doc('settings/main').onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};render()}},()=>{});
+ db.doc('settings/main').onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};if(typeof PCAuth!=='undefined')PCAuth.setNames(S.settings.names);render()}},()=>{});
 })();
 }
 </script>
