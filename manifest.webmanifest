@@ -1,7 +1,7 @@
 {
- "name": "Payment Control",
- "short_name": "Payments",
- "description": "Monthly payment control: payees, payments, updates and collections.",
+ "name": "Homevy Control",
+ "short_name": "Homevy",
+ "description": "Homevy Control: payments, collections and HR.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

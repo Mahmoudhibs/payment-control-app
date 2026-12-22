@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Payment Control</title>
+<title>Homevy Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -386,12 +386,63 @@ textarea{resize:vertical;min-height:120px}
  @page{size:A4;margin:14mm}
  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ---------- Payments | HR switch and HR section ---------- */
+.modsw{display:flex;gap:2px;padding:3px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.modsw button{min-height:36px;border:0;background:transparent;border-radius:99px;padding:0 16px;font-size:14px}
+.modsw button[aria-pressed=true]{background:#FFF200;color:#000}
+#hrApp{display:none}
+body.hrmode #hrApp{display:block;padding-bottom:60px}
+body.hrmode header .tabbar,body.hrmode header .top,body.hrmode header .htools>:not(#bAcct),body.hrmode main.wrap,body.hrmode #bNew{display:none!important}
+.hrtabs{position:static;margin:0 0 14px;padding:0;background:none;border:0;box-shadow:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.hrtabs button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:99px;min-height:40px;padding:0 16px;font-size:14px;font-weight:500}
+.hrtabs button[aria-selected=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.hrsub{margin:6px 0 0;color:var(--mute);font-size:14px}
+#hrTitle{font-size:clamp(28px,4vw,40px);font-weight:500;margin:0 0 14px}
+.hrmsg{background:#FFF200;color:#000;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:500}
+.hrstrip{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:18px}
+.hrgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:18px;margin-bottom:18px}
+#hrApp section.glass{margin-bottom:18px}.hrgrid section.glass{margin-bottom:0}
+.hscroll{overflow-x:auto;margin:8px 0}
+.ht{width:100%;border-collapse:collapse;font-size:14px}
+.ht th{text-align:start;font-size:12px;font-weight:600;color:var(--mute);padding:8px;border-bottom:1px solid var(--ink);white-space:nowrap}
+.ht td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ht td small{display:block;font-size:12px;color:var(--mute)}
+.ht .n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ht .neg{color:#c2410c;font-weight:600}
+.ht tr.tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.ht.pay td{padding:5px 4px}.ht.pay td:first-child,.ht.pay th:first-child{position:sticky;left:0;z-index:1;min-width:210px;background:var(--card);box-shadow:1px 0 0 var(--line)}.ht.pay th{white-space:normal;min-width:70px;vertical-align:bottom}#hrApp section.glass{background:var(--card)}.ht.pay .pin{width:84px;min-height:36px;padding:4px 6px;text-align:end;font-size:14px}.ht.pay .pnote{width:150px;min-height:36px;padding:4px 6px;font-size:14px}
+.lnk{border:0;background:none;padding:0;min-height:0;font-weight:600;text-align:start;color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.hst{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;white-space:nowrap;background:var(--sand)}
+.hst.a{background:#dcfce7;color:#166534}.hst.l{background:#FFF200;color:#000}.hst.x{background:#1c1917;color:#fff}.hst.o{background:var(--sand);color:var(--mute)}
+.hrchart{display:flex;align-items:flex-end;gap:6px;height:200px;margin-top:12px}
+.hb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.hb b{font-size:11px;font-weight:600;color:var(--mute)}.hb span{font-size:11px;color:var(--mute)}
+.hb .tr{flex:1;width:100%;display:flex;align-items:flex-end}.hb i{display:block;width:100%;background:var(--dark);border-radius:6px 6px 2px 2px;min-height:2px}.hb i.last{background:#FFF200;outline:1px solid #000}
+.hd{display:grid;grid-template-columns:150px minmax(0,1fr) 32px;gap:10px;align-items:center;font-size:14px;margin-top:8px}
+.hd div{height:10px;background:var(--sand);border-radius:99px;overflow:hidden}.hd i{display:block;height:100%;background:var(--dark)}.hd b{text-align:end}
+.hl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.hl li small{display:block;color:var(--mute);font-size:12px}
+.hkv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;font-size:14px;margin:8px 0}.hkv span{color:var(--mute)}.hkv b{text-align:end;font-weight:600;overflow-wrap:anywhere}
+.hbig{font-size:34px;font-weight:600;margin:10px 0}.hbig small{font-size:14px;color:var(--mute);font-weight:500}
+.hreps{display:grid;gap:10px}.hrep{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.hrep small{display:block;color:var(--mute);font-size:13px}
+.hrdlg{width:min(860px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.hrdlg h3,#hrApp h3{font-size:15px;margin:16px 0 4px}
+.hrprof{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:4px 24px}
+.hrform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 14px;margin-top:10px}
+.hrform label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}.hrform .full,.hrform h3{grid-column:1/-1}
+.hrform input,.hrform select,.hrform textarea{color:var(--ink);font-weight:400}
+.hrform .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.hrform .danger{margin-inline-end:auto;color:#c2410c}
+.ferr{color:#c2410c;margin:0;min-height:1em}
+.mrow:has([data-hr]){grid-template-columns:minmax(0,1fr) auto auto auto}.mrow:has([data-hr]) span{grid-column:1/-1}
+@media(max-width:600px){.modsw{order:2}.hd{grid-template-columns:110px minmax(0,1fr) 28px}.hrchart b{display:none}}
+@media print{body.hrmode #hrApp{display:block}}
 </style>
 </head>
 <body class="tabs">
 <header class="wrap">
  <div class="nav">
-  <div class="brand"><img src="icons/brand-96.png" alt="" width="40" height="40"><b>Payment Control</b></div>
+  <div class="brand"><img src="icons/brand-96.png" alt="" width="40" height="40"><b>Homevy Control</b></div>
+  <div class="modsw" id="modSw" role="group" aria-label="Section" hidden><button type="button" data-mod="pay" aria-pressed="true">Payments</button><button type="button" data-mod="hr" aria-pressed="false">HR</button></div>
   <nav class="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
   <div class="tools htools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bReport" type="button">Report</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
  </div>
@@ -466,6 +517,8 @@ textarea{resize:vertical;min-height:120px}
   </div>
  </div>
 </main>
+<section id="hrApp" aria-label="HR"></section>
+<div class="ovl" id="hrDlg"><div class="dlg wide hrdlg" role="dialog" aria-modal="true"></div></div>
 <div class="ovl" id="ovl"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><h2 id="dTitle"></h2><div class="note" id="dSub"></div><form id="dForm" novalidate></form><div class="hist" id="dHist"></div></div></div>
 <div class="ovl" id="hov"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="hT">
  <div class="hhead"><div><h2 id="hT"></h2><div class="note" id="hSub"></div></div><button class="sm" id="hClose" type="button">Close</button></div>
@@ -502,7 +555,7 @@ textarea{resize:vertical;min-height:120px}
 </div>
 <div class="toast" id="toast"><span id="tText"></span><button class="sm" id="tUndo" type="button">Undo</button></div>
 <div class="ovl" id="gate"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="gT">
- <div class="logo"><img src="icons/icon-192.png" alt=""><h2 id="gT">Payment Control</h2></div>
+ <div class="logo"><img src="icons/icon-192.png" alt=""><h2 id="gT">Homevy Control</h2></div>
  <section id="gCfg" hidden>
   <p class="note">First-time setup on this device: connect the app to your Supabase project. You find both values in your Supabase project's API settings. Or open the setup link you copied from a device that's already signed in.</p>
   <form id="gCfgForm" novalidate>
@@ -564,6 +617,7 @@ textarea{resize:vertical;min-height:120px}
 <script src="config.js"></script>
 <script src="db.js"></script>
 <script src="auth.js"></script>
+<script src="hr.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -954,7 +1008,7 @@ function drawReport(){
  <h2>Collections</h2><table><thead><tr><th>Client</th><th>Due</th><th class="n">Expected</th><th class="n">This month</th><th class="n">Collected to date</th><th class="n">Remaining</th></tr></thead><tbody>${C.map(c=>`<tr><td>${esc(c.name||'(no name)')}</td><td>${esc(showDate(c.due))}</td><td class="n">${esc(fmt(c.exp))}</td><td class="n">${esc(fmt(c.got))}</td><td class="n">${esc(fmt(c.toDate))}</td><td class="n b">${esc(fmt(c.rem))}</td></tr>`).join('')||'<tr><td colspan="6">No clients.</td></tr>'}</tbody></table>
  ${plShow.length?`<h2>Planned payments (overdue and next 31 days)</h2><table><thead><tr><th>Due</th><th>Payee</th><th>Note</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${plShow.map(x=>`<tr><td>${esc(showDate(x.due))}</td><td>${esc(x.pname)}</td><td>${esc(x.note||'')}</td><td>${x.due&&x.due<td?'<b class="red">Overdue</b>':x.due<=wk?'This week':'Planned'}</td><td class="n">${esc(fmt(x.amount))}</td></tr>`).join('')}</tbody></table>`:''}
  <h2>All entries of ${esc(mName(M))} (${ent.length})</h2><table><thead><tr><th>Date</th><th>Type</th><th>Name</th><th>Note</th><th>By</th><th class="n">Amount</th></tr></thead><tbody>${ent.map(m=>`<tr><td>${esc(showDate(m.date))}</td><td>${esc(kn(m.kind))}</td><td>${esc(names[m.ref]||'(deleted)')}</td><td>${esc(m.note||'')}</td><td>${esc(nm(m.by))}</td><td class="n">${esc(fmt(m.amount))}</td></tr>`).join('')||'<tr><td colspan="6">No entries.</td></tr>'}</tbody></table>
- <p class="rf">Made ${esc(new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}${who()?' by '+esc(nm(who())):''} · Payment Control</p>`;
+ <p class="rf">Made ${esc(new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}${who()?' by '+esc(nm(who())):''} · Homevy Control</p>`;
  const txt=`Payment report – ${mName(M)} (${cu})\n\nTotal due: ${fmt(t.open+t.chg)}\nPaid: ${fmt(t.paid)}\nCollected: ${fmt(ct.got)}\nNet cash: ${fmt(net)}\nOutstanding to payees: ${fmt(t.bal)}\nStill to collect: ${fmt(ct.rem)}\nShortfall after collections: ${fmt(after)}`+(pl.filter(x=>x.due&&x.due<td).length?`\nOverdue planned payments: ${fmt(pl.filter(x=>x.due&&x.due<td).reduce((a,x)=>a+(+x.amount||0),0))}`:'');
  $('repWa').href='https://wa.me/?text='+encodeURIComponent(txt);
 }
@@ -1017,7 +1071,7 @@ function buildPdf(){
  const kn=k=>k==='update'?'Update':k==='paid'?'Paid':'Received';
  head('All entries of '+mName(M)+' ('+ent.length+')');
  tbl([['Date'],['Type'],['Name'],['Note'],['By'],['Amount',1]],ent.map(m=>[showDate(m.date),kn(m.kind),pt(names[m.ref]||'(deleted)'),pt(m.note||''),pt(nm(m.by)),fmt(m.amount)]).concat(ent.length?[]:[['No entries.','','','','','']]),{columnStyles:{5:{halign:'right'},4:{cellWidth:38}}});
- const n=doc.getNumberOfPages(),made='Made '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(who()?' by '+nm(who()):'')+' · Payment Control';
+ const n=doc.getNumberOfPages(),made='Made '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(who()?' by '+nm(who()):'')+' · Homevy Control';
  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110);doc.text(pt(made),L,290);doc.text('Page '+i+' of '+n,R,290,{align:'right'})}
  const name='Payment report '+mName(M)+'.pdf';
  return {blob:doc.output('blob'),name};
@@ -1110,6 +1164,7 @@ setLay('tabs');
  PCAuth.wireAcct();
  setMsg('Signing in…');
  db=await PCAuth.start();
+ try{PCHR.init()}catch(e){console.error(e)}
  setMsg('Loading your data…');
  sub('payees','p');sub('clients','c');sub('moves','m');
  db.doc('settings/main').onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};if(typeof PCAuth!=='undefined')PCAuth.setNames(S.settings.names);render()}},()=>{});

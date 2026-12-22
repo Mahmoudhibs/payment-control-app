@@ -3,11 +3,10 @@
    db.collection(name).onSnapshot(cb, onError), db.doc('coll/id').set/update/delete/onSnapshot.
    All rows live in one table, pc_docs, and Row Level Security keeps each person's rows to themselves. */
 const PCDB = (() => {
-  const T = 'pc_docs';
-  const COLLS = ['payees', 'clients', 'moves', 'settings'];
+  const T0 = 'pc_docs';
+  const COLLS0 = ['payees', 'clients', 'moves', 'settings'];
   // Automatic online copies live in "settings" with ids like backup-2026-12-21.
   const KEEP = 14;
-  const isBk = (c, id) => c === 'settings' && id.startsWith('backup-');
   const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) };
 
   const wrapErr = e => {
@@ -18,7 +17,10 @@ const PCDB = (() => {
   };
 
   // uid = the signed-in person; owner = whose data is shown; role = 'owner' | 'edit' | 'view'.
-  function make(sb, uid, owner = uid, role = 'owner') {
+  // opt (for other sections, like HR): { table, colls, bk = the collection that holds online copies, format }.
+  function make(sb, uid, owner = uid, role = 'owner', opt = {}) {
+    const T = opt.table || T0, COLLS = opt.colls || COLLS0, BK = opt.bk || 'settings', FMT = opt.format || 'payment-control-v1';
+    const isBk = (c, id) => c === BK && id.startsWith('backup-');
     const ro = role === 'view';
     const denied = () => { const x = new Error('View only'); x.code = 'invalid_argument'; return x };
     const cache = Object.fromEntries(COLLS.map(c => [c, new Map()]));
@@ -72,7 +74,7 @@ const PCDB = (() => {
       emit(r.coll);
     };
     let wasLive = false;
-    sb.channel('pc-' + owner)
+    sb.channel(T + '-' + owner)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: T, filter: 'owner=eq.' + owner }, onChange)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: T, filter: 'owner=eq.' + owner }, onChange)
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: T }, onChange)
@@ -137,30 +139,30 @@ const PCDB = (() => {
       },
       // Backup and import, in the same file format as payment-control-start-data.json.
       exportAll() {
-        return { format: 'payment-control-v1', exported: new Date().toISOString(),
+        return { format: FMT, exported: new Date().toISOString(),
           collections: Object.fromEntries(COLLS.map(c => [c, Object.fromEntries([...cache[c]].filter(([id]) => !isBk(c, id)))])) };
       },
       counts() { return Object.fromEntries(COLLS.map(c => [c, [...cache[c].keys()].filter(id => !isBk(c, id)).length])) },
       today,
       listBackups() {
-        return [...cache.settings].filter(([id]) => isBk('settings', id)).map(([id, d]) => ({ id, at: d.at, by: d.by || '',
-          n: Object.fromEntries(['payees', 'clients', 'moves'].map(c => [c, Object.keys((d.collections || {})[c] || {}).length])) }))
+        return [...cache[BK]].filter(([id]) => isBk(BK, id)).map(([id, d]) => ({ id, at: d.at, by: d.by || '',
+          n: Object.fromEntries(COLLS.filter(c => c !== BK).map(c => [c, Object.keys((d.collections || {})[c] || {}).length])) }))
           .sort((a, b) => (b.at || '').localeCompare(a.at || ''));
       },
       // Saves today's online copy (or the copy named by id) and keeps the newest KEEP copies.
       async saveBackup(by, id = 'backup-' + today()) {
         if (ro) throw denied();
-        await upsert('settings', id, { at: new Date().toISOString(), by, collections: this.exportAll().collections });
+        await upsert(BK, id, { at: new Date().toISOString(), by, collections: this.exportAll().collections });
         for (const old of this.listBackups().slice(KEEP)) {
-          const { error } = await sb.from(T).delete().eq('owner', owner).eq('coll', 'settings').eq('id', old.id);
-          if (!error) { put('settings', old.id, null) }
+          const { error } = await sb.from(T).delete().eq('owner', owner).eq('coll', BK).eq('id', old.id);
+          if (!error) { put(BK, old.id, null) }
         }
-        emit('settings');
+        emit(BK);
       },
       // Makes the data exactly like an online copy. A copy of the data as it is now is saved first.
       async restoreBackup(id, by) {
         if (ro) throw denied();
-        const snap = cache.settings.get(id);
+        const snap = cache[BK].get(id);
         if (!snap || !snap.collections) throw new Error('That backup copy was not found.');
         const now = new Date(), t = String(now.getHours()).padStart(2, '0') + String(now.getMinutes()).padStart(2, '0');
         await this.saveBackup(by, 'backup-' + today() + '-before-restore-' + t);
@@ -197,12 +199,12 @@ const PCDB = (() => {
   }
 
   // Reads and checks a file made by exportAll (or the starting-data file).
-  function parseFile(text) {
+  function parseFile(text, fmt = 'payment-control-v1', colls = COLLS0) {
     let f;
-    try { f = JSON.parse(text) } catch { throw new Error('This file is not a Payment Control data file.') }
-    if (!f || f.format !== 'payment-control-v1' || typeof f.collections !== 'object') throw new Error('This file is not a Payment Control data file.');
+    try { f = JSON.parse(text) } catch { throw new Error('This file is not the right data file.') }
+    if (!f || f.format !== fmt || typeof f.collections !== 'object') throw new Error('This file is not the right data file.');
     for (const c of Object.keys(f.collections)) {
-      if (!COLLS.includes(c)) throw new Error('Unknown section in file: ' + c);
+      if (!colls.includes(c)) throw new Error('Unknown section in file: ' + c);
       for (const [id, d] of Object.entries(f.collections[c])) {
         if (!/^[\w-]{1,64}$/.test(id) || !d || typeof d !== 'object') throw new Error('Damaged entry in file (' + c + ').');
       }
@@ -210,5 +212,5 @@ const PCDB = (() => {
     return f;
   }
 
-  return { make, parseFile, COLLS };
+  return { make, parseFile, COLLS: COLLS0 };
 })();

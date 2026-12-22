@@ -1,7 +1,7 @@
-/* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
+/* Homevy Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '21';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '22';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
@@ -37,7 +37,8 @@ const PCAuth = (() => {
 
   // Which data to show: your own, or data someone shared with you.
   async function loadShares() {
-    const { data, error } = await sb.from('pc_members').select('owner,owner_email,role').eq('email', myEmail);
+    let { data, error } = await sb.from('pc_members').select('owner,owner_email,role,hr').eq('email', myEmail);
+    if (error) ({ data, error } = await sb.from('pc_members').select('owner,owner_email,role').eq('email', myEmail));
     if (error) { teamReady = false; return [] }
     teamReady = true;
     return (data || []).filter(r => r.owner !== me.id);
@@ -229,10 +230,13 @@ const PCAuth = (() => {
     };
   }
 
+  let hrCol = false;
   async function loadTeam() {
     if (!teamReady) { showTeamSetup(); return }
     $('aInvForm').hidden = false;
-    const { data, error } = await sb.from('pc_members').select('email,role').eq('owner', me.id).order('email');
+    let { data, error } = await sb.from('pc_members').select('email,role,hr').eq('owner', me.id).order('email');
+    hrCol = !error;
+    if (error) ({ data, error } = await sb.from('pc_members').select('email,role').eq('owner', me.id).order('email'));
     if (error) { $('aMembers').innerHTML = '<p class="note">Could not load your team (' + esc(error.message) + ').</p>'; return }
     // Repair emails saved earlier with hidden characters, so the person's sign-in matches.
     let fixed = 0;
@@ -247,12 +251,13 @@ const PCAuth = (() => {
     if (fixed) $('aMsg').textContent = 'Fixed ' + fixed + ' team email(s) that had hidden characters. Ask them to close and reopen the app.';
     $('aMembers').innerHTML = `<div class="mrow"><span><b>${esc(nameOf(myEmail))}</b><small>${esc(myEmail)} · you, owner</small></span><input class="nm" data-name="${esc(myEmail)}" value="${esc(names[myEmail] || '')}" placeholder="Admin" aria-label="Your name"></div>` + (data.length ? data.map(m => `<div class="mrow"><span title="${esc(m.email)}"><b>${esc(names[m.email] || 'No name yet')}</b><small>${esc(m.email)}</small></span><input class="nm" data-name="${esc(m.email)}" value="${esc(names[m.email] || '')}" placeholder="Name" aria-label="Name for ${esc(m.email)}">
       <select data-role="${esc(m.email)}" aria-label="Access for ${esc(m.email)}"><option value="view"${m.role === 'view' ? ' selected' : ''}>View only</option><option value="edit"${m.role === 'edit' ? ' selected' : ''}>Can edit</option></select>
+      ${hrCol ? `<select data-hr="${esc(m.email)}" aria-label="HR access for ${esc(m.email)}"><option value="none"${(m.hr || 'none') === 'none' ? ' selected' : ''}>HR: no access</option><option value="view"${m.hr === 'view' ? ' selected' : ''}>HR: view</option><option value="edit"${m.hr === 'edit' ? ' selected' : ''}>HR: edit</option></select>` : ''}
       <button class="sm" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join('')
       : '<p class="note">Nobody else has access yet.</p>');
   }
 
   function inviteText(email, role) {
-    return `You're invited to Payment Control.\n\n1. Open: ${appLink()}\n2. Tap "Create account" using this email: ${email}\n3. Confirm the email from Supabase, then sign in.\n\nYou'll ${role === 'view' ? 'be able to view' : 'be able to view and edit'} the payment data.`;
+    return `You're invited to Homevy Control.\n\n1. Open: ${appLink()}\n2. Tap "Create account" using this email: ${email}\n3. Confirm the email from Supabase, then sign in.\n\nYou'll ${role === 'view' ? 'be able to view' : 'be able to view and edit'} the payment data.`;
   }
 
   function wireAcct() {
@@ -288,6 +293,8 @@ const PCAuth = (() => {
     $('aMembers').addEventListener('change', async e => {
       const ni = e.target.closest('input[data-name]');
       if (ni) { const r = await saveName(ni.dataset.name, ni.value); $('aMsg').textContent = r; return }
+      const h = e.target.closest('select[data-hr]');
+      if (h) { const { error } = await sb.from('pc_members').update({ hr: h.value }).eq('owner', me.id).eq('email', h.dataset.hr); $('aMsg').textContent = error ? 'Could not change HR access (' + error.message + ').' : nameOf(h.dataset.hr) + ': HR access is now “' + ({ none: 'no access', view: 'view', edit: 'edit' }[h.value]) + '”. They see it after reopening the app.'; return }
       const s = e.target.closest('select[data-role]'); if (!s) return;
       const { error } = await sb.from('pc_members').upsert({ owner: me.id, owner_email: myEmail, email: s.dataset.role, role: s.value });
       $('aMsg').textContent = error ? 'Could not change access (' + error.message + ').' : 'Access changed for ' + s.dataset.role + '.';
@@ -396,5 +403,13 @@ const PCAuth = (() => {
   function openImport() { openAcct(); setTimeout(() => { $('aImp').scrollIntoView({ block: 'center' }); $('aFile').click() }, 50) }
   const isOwner = () => !!ws && ws.role === 'owner';
   const email = () => (me && me.email) || '';
-  return { start, wireAcct, openImport, isOwner, email, setNames, nameOf };
+  // For the HR section: who may see it, and the connection to use.
+  const hrAccess = () => {
+    if (!ws) return 'none';
+    if (ws.role === 'owner') return 'owner';
+    const sh = shares.find(x => x.owner === ws.owner);
+    return sh && (sh.hr === 'view' || sh.hr === 'edit') ? sh.hr : 'none';
+  };
+  const conn = () => ({ sb, uid: me && me.id, owner: ws && ws.owner, email: myEmail, cfg });
+  return { start, wireAcct, openImport, isOwner, email, setNames, nameOf, hrAccess, conn };
 })();
