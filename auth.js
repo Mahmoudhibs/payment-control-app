@@ -1,7 +1,7 @@
 /* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '18';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '19';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
@@ -117,7 +117,7 @@ const PCAuth = (() => {
           const r = up ? await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: appLink() } })
                        : await sb.auth.signInWithPassword({ email: em, password: pw });
           if (r.error) return step('gIn', r.error.message);
-          if (!r.data.session) return step('gIn', 'Account created. Open the confirmation email Supabase sent you, then sign in here.');
+          if (!r.data.session) return step('gIn', (r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) ? 'This email already has an account, so no email was sent. Tap Sign in with your password. Forgot it? Tap "Forgot password?".' : 'Account created. Open the confirmation email Supabase sent you (check spam too), then sign in here. If this email already had an account, no email is sent: use Sign in or "Forgot password?" instead.');
           go();
         } catch (err) { step('gIn', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
         finally { busy(b, false) }
