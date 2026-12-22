@@ -1,10 +1,14 @@
 /* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '17';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '18';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
+  // Cleans an email typed or auto-filled: removes spaces and invisible characters
+  // (for example direction marks added by Arabic keyboards) and makes it lower case.
+  const cleanEmail = v => String(v || '').normalize('NFKC').replace(/[\s\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, '').toLowerCase();
+  const emailProblem = em => !em ? 'Enter your email.' : /[^\x21-\x7E]/.test(em) ? 'The email has a letter that is not English. Switch the keyboard to English and type the email again.' : !/^[^@]+@[^@]+\.[a-z]{2,}$/.test(em) ? 'Check the email: it should look like name@example.com.' : '';
 
   function readCfg() {
     // A setup link from another device: ...#cfg=<base64 JSON>
@@ -104,8 +108,10 @@ const PCAuth = (() => {
         e.preventDefault();
         const up = e.submitter?.id === 'gUp';
         const b = e.submitter || $('gSignIn');
-        const em = $('gEmail').value.trim(), pw = $('gPass').value;
-        if (!em || pw.length < 8) return step('gIn', 'Enter your email and a password of at least 8 characters.');
+        const em = cleanEmail($('gEmail').value), pw = $('gPass').value;
+        $('gEmail').value = em;
+        if (emailProblem(em)) return step('gIn', emailProblem(em));
+        if (pw.length < 8) return step('gIn', 'Enter a password of at least 8 characters.');
         busy(b, true);
         try {
           const r = up ? await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: appLink() } })
@@ -117,8 +123,8 @@ const PCAuth = (() => {
         finally { busy(b, false) }
       });
       $('gForgot').addEventListener('click', async () => {
-        const em = $('gEmail').value.trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { $('gEmail').focus(); return step('gIn', 'Type your email above first, then tap "Forgot password?".') }
+        const em = cleanEmail($('gEmail').value); $('gEmail').value = em;
+        if (emailProblem(em)) { $('gEmail').focus(); return step('gIn', 'Type your email above first, then tap "Forgot password?".') }
         const b = $('gForgot'); busy(b, true);
         try {
           const r = await sb.auth.resetPasswordForEmail(em, { redirectTo: appLink() });
@@ -200,6 +206,17 @@ const PCAuth = (() => {
     $('aInvForm').hidden = false;
     const { data, error } = await sb.from('pc_members').select('email,role').eq('owner', me.id).order('email');
     if (error) { $('aMembers').innerHTML = '<p class="note">Could not load your team (' + esc(error.message) + ').</p>'; return }
+    // Repair emails saved earlier with hidden characters, so the person's sign-in matches.
+    let fixed = 0;
+    for (const m of data) {
+      const c = cleanEmail(m.email);
+      if (c === m.email || emailProblem(c)) continue;
+      const up = await sb.from('pc_members').upsert({ owner: me.id, owner_email: myEmail, email: c, role: m.role });
+      if (up.error) continue;
+      await sb.from('pc_members').delete().eq('owner', me.id).eq('email', m.email);
+      m.email = c; fixed++;
+    }
+    if (fixed) $('aMsg').textContent = 'Fixed ' + fixed + ' team email(s) that had hidden characters. Ask them to close and reopen the app.';
     $('aMembers').innerHTML = data.length ? data.map(m => `<div class="mrow"><span title="${esc(m.email)}">${esc(m.email)}</span>
       <select data-role="${esc(m.email)}" aria-label="Access for ${esc(m.email)}"><option value="view"${m.role === 'view' ? ' selected' : ''}>View only</option><option value="edit"${m.role === 'edit' ? ' selected' : ''}>Can edit</option></select>
       <button class="sm" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join('')
@@ -219,8 +236,8 @@ const PCAuth = (() => {
 
     $('aInvForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const email = $('aInvEmail').value.trim().toLowerCase(), role = $('aInvRole').value;
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('aMsg').textContent = 'Enter a valid email address.'; return }
+      const email = cleanEmail($('aInvEmail').value), role = $('aInvRole').value;
+      if (emailProblem(email)) { $('aMsg').textContent = emailProblem(email); return }
       if (email === myEmail) { $('aMsg').textContent = 'That is your own email.'; return }
       const b = $('aInvBtn'); busy(b, true);
       try {
