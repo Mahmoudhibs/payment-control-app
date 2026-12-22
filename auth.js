@@ -1,7 +1,7 @@
 /* Homevy Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '23';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '24';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
@@ -385,12 +385,16 @@ const PCAuth = (() => {
     $('wsB').hidden = false;
   }
   // Small line on the main screen: is syncing working?
+  // The "Synced 10:00:00 · v23" line. Used for Payments here and for HR (hr.js, with its own data status).
+  function syncText(s, el) {
+    const t = s.checked ? s.checked.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+    const whose = !ws || ws.owner === me.id ? '' : ' · ' + adminName() + '\'s data';
+    el.className = 'syncp' + (s.err ? ' bad' : '');
+    el.textContent = s.err ? '⚠ Not syncing: ' + s.err : (t ? 'Synced ' + t : 'Connecting…') + whose + ' · v' + APP_VER;
+  }
   function syncPill() {
     const p = $('syncP'); if (!p || !db) return;
-    const s = db.status(), t = s.checked ? s.checked.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
-    const whose = ws.owner === me.id ? '' : ' · ' + adminName() + '\'s data';
-    p.className = 'syncp' + (s.err ? ' bad' : '');
-    p.textContent = s.err ? '⚠ Not syncing: ' + s.err : (t ? 'Synced ' + t : 'Connecting…') + whose + ' · v' + APP_VER;
+    syncText(db.status(), p);
   }
 
   async function saveName(em, v) {
@@ -411,5 +415,5 @@ const PCAuth = (() => {
     return sh && (sh.hr === 'view' || sh.hr === 'edit') ? sh.hr : 'none';
   };
   const conn = () => ({ sb, uid: me && me.id, owner: ws && ws.owner, email: myEmail, cfg });
-  return { start, wireAcct, openImport, isOwner, email, setNames, nameOf, hrAccess, conn };
+  return { start, wireAcct, openImport, isOwner, email, setNames, nameOf, hrAccess, conn, syncText };
 })();

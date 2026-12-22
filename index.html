@@ -393,7 +393,7 @@ textarea{resize:vertical;min-height:120px}
 .modsw button[aria-pressed=true]{background:var(--acc);color:#fff}
 #hrApp{display:none}
 body.hrmode #hrApp{display:block;padding-bottom:60px}
-body.hrmode header .tabbar,body.hrmode header .top,body.hrmode header .htools>:not(#bAcct),body.hrmode main.wrap,body.hrmode #bNew{display:none!important}
+body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hrmode #bNew{display:none!important}
 .hrtabs{position:static;margin:0 0 14px;padding:0;background:none;border:0;box-shadow:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .hrtabs button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:99px;min-height:40px;padding:0 16px;font-size:14px;font-weight:500}
 .hrtabs button[aria-selected=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
@@ -434,6 +434,13 @@ body.hrmode header .tabbar,body.hrmode header .top,body.hrmode header .htools>:n
 .hrform .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.hrform .danger{margin-inline-end:auto;color:#c2410c}
 .ferr{color:#c2410c;margin:0;min-height:1em}
 .mrow:has([data-hr]){grid-template-columns:minmax(0,1fr) auto auto auto}.mrow:has([data-hr]) span{grid-column:1/-1}
+.navrow{display:flex;gap:6px;align-items:center;margin-top:14px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.navrow::-webkit-scrollbar,.hrtabs::-webkit-scrollbar{display:none}
+.navrow .tabbar{position:static;margin:0;padding:0;background:none;border:0;box-shadow:none;display:flex;gap:6px;flex:0 0 auto}
+.navrow .rowtools{display:flex;gap:6px;flex:0 0 auto}
+.navrow button{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:99px;min-height:40px;padding:0 16px;font-size:14px;font-weight:500}
+.navrow .tabbar button[aria-selected=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.navrow #bNew{background:var(--dark);color:#fff;border-color:var(--dark);font-weight:600}
+.nav .htools{margin-inline-start:0}
 @media(max-width:600px){.modsw{order:2}.hd{grid-template-columns:110px minmax(0,1fr) 28px}.hrchart b{display:none}}
 @media print{body.hrmode #hrApp{display:block}}
 </style>
@@ -443,8 +450,11 @@ body.hrmode header .tabbar,body.hrmode header .top,body.hrmode header .htools>:n
  <div class="nav">
   <div class="brand"><img src="icons/brand-96.png" alt="" width="40" height="40"><b>Homevy Control</b></div>
   <div class="modsw" id="modSw" role="group" aria-label="Section" hidden><button type="button" data-mod="pay" aria-pressed="true">Payments</button><button type="button" data-mod="hr" aria-pressed="false">HR</button></div>
+  <div class="tools htools"><button id="bAcct" type="button">Account</button></div>
+ </div>
+ <div class="navrow">
   <nav class="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
-  <div class="tools htools"><button id="bAcct" type="button">Account</button><button id="bSettings" type="button">Settings</button><button id="bReport" type="button">Report</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
+  <div class="rowtools"><button id="bSettings" type="button">Settings</button><button id="bReport" type="button">Report</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
  </div>
  <div class="top">
   <div><p id="sub">Subcontractor, vendor and collection position</p><p class="syncp" id="syncP" aria-live="polite"></p><div class="mnav"><button type="button" id="mPrev" aria-label="Previous month">‹</button><h1 id="title">Payment control</h1><button type="button" id="mNext" aria-label="Next month">›</button></div></div>
@@ -654,7 +664,7 @@ let wfData=null;
 function render(){
  const {P,C,t,ct}=calc();
  const M=curM();$('title').textContent=mName(M);
- $('sub').innerHTML='Payment control · amounts in '+esc(cur())+(M===thisMonth()?'<span class="mtag">Current month</span>':'');
+ $('sub').innerHTML='Payment control'+(M===thisMonth()?'<span class="mtag">Current month</span>':'');
  $('mPrev').disabled=M<=baseM();$('mNext').disabled=M>=thisMonth();
  const net=ct.got-t.paid,short=t.bal-net,after=short-ct.rem,pct=(t.open+t.chg)?Math.round(t.paid/(t.open+t.chg)*1000)/10:0;
  renderOv(P,C,t,ct,M,net,short,after,pct);

@@ -73,7 +73,7 @@ const PCHR = (() => {
   function shell() {
     $('hrApp').innerHTML = `<div class="wrap">
       <nav class="tabbar hrtabs" role="tablist" aria-label="HR sections">${TABS.map(([k, l]) => `<button type="button" role="tab" data-hrtab="${k}">${l}</button>`).join('')}</nav>
-      <p class="hrsub" id="hrSub"></p><h1 id="hrTitle">HR</h1>
+      <p class="hrsub" id="hrSub"></p><p class="syncp" id="hrSync" aria-live="polite"></p><h1 id="hrTitle">HR</h1>
       <div class="hrmsg" id="hrMsg" role="status" hidden></div>
       <div id="hrBody"></div></div>`;
   }
@@ -92,7 +92,7 @@ const PCHR = (() => {
     const cur = current(), act = cur.filter(e => e.status === 'Active').length, ms = months(), last = ms[ms.length - 1];
     const al = alerts(), exp = al.filter(a => a.st === 'Expired').length;
     const out = Object.keys(S.emp).reduce((s, id) => s + Math.max(advBal(id), 0), 0);
-    head(mName(todayS().slice(0, 7)), 'HR · amounts in AED');
+    head(mName(todayS().slice(0, 7)), 'HR');
     const l12 = ms.slice(-12), mx = Math.max(1, ...l12.map(monthNet));
     const onl = cur.filter(e => e.status === 'On Leave');
     const dc = {}; cur.forEach(e => { dc[e.dept || 'No department'] = (dc[e.dept || 'No department'] || 0) + 1 });
@@ -542,6 +542,7 @@ const PCHR = (() => {
       return setupCard(error.message);
     }
     loadLibs().catch(() => {});
+    setInterval(() => { const el = $('hrSync'); if (el && db && document.body.classList.contains('hrmode')) PCAuth.syncText(db.status(), el) }, 2000);
     db = PCDB.make(c.sb, c.uid, c.owner, access, { table: 'pc_hr', colls: COLLS, bk: 'set', format: FMT });
     state = 'on';
     let tm = 0; const re = () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('hrmode') && !$('hrDlg').classList.contains('on')) draw() }, 60) };
