@@ -1,7 +1,7 @@
 /* Payment Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '19';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '20';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
@@ -67,24 +67,43 @@ const PCAuth = (() => {
           return step('gIn');
         }
         await new Promise(r => setTimeout(r, 0));
-        if (recovering) {
-          history.replaceState(null, '', location.pathname);
-          $('gNewWho').textContent = session.user.email || '';
-          step('gNew');
-          $('gNewForm').onsubmit = async e => {
-            e.preventDefault();
-            const p1 = $('gNewPass').value, p2 = $('gNewPass2').value, b = $('gNewBtn');
-            if (p1.length < 8) return step('gNew', 'Use at least 8 characters.');
-            if (p1 !== p2) return step('gNew', 'The two passwords are not the same.');
-            busy(b, true);
-            try { const r = await sb.auth.updateUser({ password: p1 }); if (r.error) return step('gNew', r.error.message); enter(session, 'Password changed.') }
-            catch (err) { step('gNew', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
-            finally { busy(b, false) }
-          };
-          return;
-        }
+        if (recovering) { history.replaceState(null, '', location.pathname); return askNewPassword(session) }
         enter(session);
       };
+      const askNewPassword = session => {
+        $('gNewWho').textContent = session.user.email || '';
+        step('gNew');
+        $('gNewForm').onsubmit = async e => {
+          e.preventDefault();
+          const p1 = $('gNewPass').value, p2 = $('gNewPass2').value, b = $('gNewBtn');
+          if (p1.length < 8) return step('gNew', 'Use at least 8 characters.');
+          if (p1 !== p2) return step('gNew', 'The two passwords are not the same.');
+          busy(b, true);
+          try { const r = await sb.auth.updateUser({ password: p1 }); if (r.error) return step('gNew', r.error.message); enter(session, 'Password changed.') }
+          catch (err) { step('gNew', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
+          finally { busy(b, false) }
+        };
+      };
+      // The link from a Supabase email (reset password or confirm account), pasted into the app instead of clicked.
+      // Works even when the link would open a wrong page (like localhost:3000).
+      const useLink = async () => {
+        const raw = $('gLink').value.trim(), b = $('gLinkBtn');
+        let dec = raw; try { dec = decodeURIComponent(decodeURIComponent(raw)) } catch { try { dec = decodeURIComponent(raw) } catch {} }
+        const t = raw + ' ' + dec, g = re => (t.match(re) || [])[1];
+        const at = g(/access_token=([^&#\s]+)/), rt = g(/refresh_token=([^&#\s]+)/), tok = g(/[?&]token=([^&#\s]+)/), type = g(/[?&#]type=([a-z_]+)/) || 'recovery';
+        if (/error_code=otp_expired|link\+is\+invalid/.test(t)) return step('gIn', 'This link was already used or has expired. Tap "Forgot password?" for a new email, then copy its link WITHOUT clicking it.');
+        if (!at && !tok) return step('gIn', 'That is not the link from the email. In the email, right-click the button (or press and hold it on a phone), choose "Copy link", then paste here.');
+        busy(b, true);
+        try {
+          const r = at && rt ? await sb.auth.setSession({ access_token: at, refresh_token: rt }) : await sb.auth.verifyOtp({ token_hash: tok, type });
+          if (r.error || !r.data || !r.data.session) return step('gIn', /expired|invalid/i.test((r.error && r.error.message) || '') ? 'This link was already used or has expired. Tap "Forgot password?" for a new email, then copy its link WITHOUT clicking it.' : 'Could not use this link (' + ((r.error && r.error.message) || 'no session') + ').');
+          $('gLink').value = '';
+          if (type === 'recovery') askNewPassword(r.data.session); else enter(r.data.session);
+        } catch (err) { step('gIn', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
+        finally { busy(b, false) }
+      };
+      $('gLinkBtn').addEventListener('click', useLink);
+      $('gHave').addEventListener('click', () => { $('gPaste').hidden = false; $('gLink').focus() });
       const enter = async (session, note) => {
         me = session.user; myEmail = (me.email || '').toLowerCase();
         $('gate').classList.remove('on');
@@ -117,7 +136,8 @@ const PCAuth = (() => {
           const r = up ? await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: appLink() } })
                        : await sb.auth.signInWithPassword({ email: em, password: pw });
           if (r.error) return step('gIn', r.error.message);
-          if (!r.data.session) return step('gIn', (r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) ? 'This email already has an account, so no email was sent. Tap Sign in with your password. Forgot it? Tap "Forgot password?".' : 'Account created. Open the confirmation email Supabase sent you (check spam too), then sign in here. If this email already had an account, no email is sent: use Sign in or "Forgot password?" instead.');
+          if (!r.data.session) $('gPaste').hidden = false;
+          if (!r.data.session) return step('gIn', (r.data.user && Array.isArray(r.data.user.identities) && !r.data.user.identities.length) ? 'This email already has an account, so no email was sent. Tap Sign in with your password. Forgot it? Tap "Forgot password?".' : 'Account created. A confirmation email was sent (check spam too). Do NOT click its button: right-click it (or press and hold on a phone), choose "Copy link", paste it in the box above and tap "Use link". If this email already had an account, no email is sent: use Sign in or "Forgot password?" instead.');
           go();
         } catch (err) { step('gIn', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
         finally { busy(b, false) }
@@ -129,7 +149,8 @@ const PCAuth = (() => {
         try {
           const r = await sb.auth.resetPasswordForEmail(em, { redirectTo: appLink() });
           if (r.error) return step('gIn', r.error.message);
-          step('gIn', 'If an account exists for ' + em + ', an email with a reset link is on its way. Open it on this device, then choose a new password. Check your spam folder too.');
+          $('gPaste').hidden = false;
+          step('gIn', 'Email sent to ' + em + ' (check spam too). Do NOT click its button. Right-click it (or press and hold on a phone), choose "Copy link", then paste it in the box above and tap "Use link".');
         } catch (err) { step('gIn', 'Could not reach the server. Check your connection. (' + (err.message || err) + ')') }
         finally { busy(b, false) }
       });
