@@ -52,6 +52,12 @@ const PCHR = (() => {
   const net = l => r2(L(l, 'salary') - L(l, 'absDed') + addTot(l) - L(l, 'pen') - L(l, 'ded') - L(l, 'adv') - L(l, 'unpaid'));
   const payLines = m => { const p = S.pay[m]; if (!p) return []; const ord = p.order || Object.keys(p.lines || {}); const ids = [...ord.filter(id => p.lines[id]), ...Object.keys(p.lines || {}).filter(id => !ord.includes(id))]; return ids.map(id => ({ id, ...p.lines[id] })) };
   const monthNet = m => payLines(m).reduce((s, l) => s + net(l), 0);
+  // WPS amount for one payroll line: what was saved in that month's WPS file, else net plus any
+  // refund taken off as unpaid, to the nearest dirham. Compared with the MOHRE contract salary.
+  const wpsCalc = l => Math.round(r2(net(l) + Math.min(L(l, 'refund'), L(l, 'unpaid'))));
+  const wpsAmt = (m, l) => { const r = Object.values(((S.pay[m] || {}).wps || {}).rows || {}).find(x => x.id === l.id); return r ? +r.amt || 0 : Math.max(wpsCalc(l), 0) };
+  const WPS_MIN = 85;
+  const wpsPct = (m, l) => { const c = +((S.emp[l.id] || {}).mohreSal) || 0; return c > 0 ? Math.round(wpsAmt(m, l) / c * 1000) / 10 : null };
   function alerts(all = false) {
     const n = notice(), t = dn(todayS()), out = [];
     for (const e of current()) for (const [doc, no, exp, k] of [['Passport', e.passNo, e.passExp, 'passport'], ['Residence / Emirates ID', e.eidNo, e.eidExp, 'eid'], ['Work Permit / Labour Card', e.wpNo, e.wpExp, 'wp']]) {
@@ -173,7 +179,7 @@ const PCHR = (() => {
   const EMPF = () => [['h', 'Personal & job', 'h'], ['name', 'Employee name', 'text', null, 1], ['code', 'Employee code'], ['job', 'Designation'], ['dept', 'Department', 'select', ['', ...new Set([...depts(), ...emps().map(e => e.dept).filter(Boolean)])]],
     ['nat', 'Nationality'], ['status', 'Status', 'select', STATUSES], ['join', 'Join date', 'date'], ['lwd', 'Last working day', 'date'], ['mobile', 'Mobile'], ['dob', 'Date of birth', 'date'],
     ['h', 'Documents', 'h'], ['passNo', 'Passport no'], ['passExp', 'Passport expiry', 'date'], ['eidNo', 'Emirates ID no'], ['eidExp', 'Residence / Emirates ID expiry', 'date'], ['wpNo', 'Work permit no'], ['mohre', 'Personal no (MOHRE)'], ['wpExp', 'Work permit / labour card expiry', 'date'],
-    ['h', 'Pay & leave', 'h'], ['salary', 'Monthly salary (AED)', 'number'], ['basic', 'Basic salary for gratuity (AED)', 'number'], ['routing', 'Bank routing code'], ['iban', 'Bank account / IBAN'], ['leaveYear', 'Annual leave days per year', 'number'], ['leaveBefore', 'Leave days taken before register', 'number'], ['notes', 'Notes', 'textarea']].map(x => x[0] === 'h' ? ['h', x[1], 'h'] : x);
+    ['h', 'Pay & leave', 'h'], ['salary', 'Monthly salary (AED)', 'number'], ['basic', 'Basic salary for gratuity (AED)', 'number'], ['mohreSal', 'MOHRE contract salary (AED)', 'number'], ['routing', 'Bank routing code'], ['iban', 'Bank account / IBAN'], ['leaveYear', 'Annual leave days per year', 'number'], ['leaveBefore', 'Leave days taken before register', 'number'], ['notes', 'Notes', 'textarea']].map(x => x[0] === 'h' ? ['h', x[1], 'h'] : x);
   function editEmp(id) {
     const e = id ? S.emp[id] : { status: 'Active', leaveYear: 30 };
     const used = id && (Object.values(S.pay).some(p => (p.lines || {})[id]) || Object.values(S.leave).some(l => l.emp === id) || Object.values(S.adv).some(a => a.emp === id));
@@ -215,6 +221,11 @@ const PCHR = (() => {
   /* ---------- payroll ---------- */
   let payM = null;
   const PAYK = [['absent', 'Absent days'], ['absDed', 'Absence deduction'], ['allow', 'Allowances'], ['add', 'Additional'], ['ot', 'Overtime'], ['other', 'Other additions'], ['pen', 'Penalties'], ['ded', 'Deductions'], ['adv', 'Advance recovery'], ['unpaid', 'Unpaid leave / other'], ['refund', 'Refund to company']];
+  function pctCell(m, l) {
+    const q = wpsPct(m, l); if (q == null) return '–';
+    const t = whole(wpsAmt(m, l)) + ' of ' + whole(S.emp[l.id].mohreSal);
+    return q < WPS_MIN ? `<span class="palarm" title="${esc(t)}">⚠ ${q}%</span><small>${esc(t)}</small>` : `<span class="pok">${q}%</span>`;
+  }
   function payroll() {
     if (W) return wpsView(); // a sync refresh keeps the WPS review open with its edits
     const ms = months(); if (!payM || !S.pay[payM]) payM = ms[ms.length - 1] || null;
@@ -223,16 +234,19 @@ const PCHR = (() => {
     if (!payM) { $('hrBody').innerHTML = `<section class="glass"><p class="note">No payroll months yet.</p>${canStart ? '<button class="pri" type="button" id="pNew">Start payroll for ' + esc(mName(todayS().slice(0, 7))) + '</button>' : ''}</section>`; if ($('pNew')) $('pNew').onclick = () => startMonth(todayS().slice(0, 7)); return }
     const p = S.pay[payM], lines = payLines(payM), draft = p.status !== 'closed', ed = draft && can();
     const T = k => lines.reduce((s, l) => s + L(l, k), 0);
+    const low = lines.filter(l => { const q = wpsPct(payM, l); return q != null && q < WPS_MIN }).length, noM = lines.filter(l => wpsPct(payM, l) == null).length;
     $('hrBody').innerHTML = `<section class="glass"><div class="hrow"><div class="tools"><select id="pM" aria-label="Month">${ms.slice().reverse().map(m => `<option value="${m}"${m === payM ? ' selected' : ''}>${esc(mName(m))}${S.pay[m].status === 'closed' ? '' : ' (draft)'}</option>`).join('')}</select>${st(draft ? 'Draft' : 'Completed').replace('Completed', 'Closed')}</div>
       <div class="tools">${canStart ? `<button type="button" id="pNew">Start ${esc(mName(nextM(last)))}</button>` : ''}<button type="button" id="pWps">Fill WPS file</button><button type="button" id="pSum">Payroll summary PDF</button><button type="button" id="pAll">All payslips PDF</button>
       ${can() ? (draft ? '<button class="pri" type="button" id="pClose">Close month &amp; save to history</button>' : '<button type="button" id="pOpen">Reopen month</button>') : ''}</div></div>
       ${draft ? '<p class="note">Employees with status Active or On Leave are included. For someone on leave, put the salary not paid in "Unpaid leave / other". Typing absent days fills the absence deduction (salary ÷ 30 × days); you can change it.</p>' : ''}
-      <div class="hscroll"><table class="ht pay"><thead><tr><th>Employee</th><th class="n">Salary</th>${PAYK.map(([k, l]) => `<th class="n">${esc(l)}</th>`).join('')}<th class="n">Net AED</th><th>Notes</th><th></th></tr></thead><tbody>
+      ${low ? `<p class="palarmbar">⚠ ${low} employee${low > 1 ? 's are' : ' is'} paid less than ${WPS_MIN}% of the MOHRE contract salary in WPS this month (see the "WPS vs MOHRE" column).</p>` : ''}
+      <p class="note">WPS vs MOHRE = WPS amount ÷ MOHRE contract salary. The MOHRE salary is copied from the Al Ansari file when you use "Fill WPS file", or typed in the employee record.${noM ? ' ' + noM + ' employee' + (noM > 1 ? 's have' : ' has') + ' no MOHRE salary yet (shown as –).' : ''}</p>
+      <div class="hscroll"><table class="ht pay"><thead><tr><th>Employee</th><th class="n">Salary</th>${PAYK.map(([k, l]) => `<th class="n">${esc(l)}</th>`).join('')}<th class="n">Net AED</th><th class="n">WPS vs MOHRE</th><th>Notes</th><th></th></tr></thead><tbody>
       ${lines.map(l => `<tr data-line="${esc(l.id)}"><td><button class="lnk" type="button" data-emp="${esc(l.id)}">${esc(title(empName(l.id)))}</button><small>${esc(l.job || '')}</small></td>
         <td class="n">${ed ? `<input class="pin" data-k="salary" inputmode="decimal" value="${l.salary ?? ''}" aria-label="Salary">` : money(l.salary)}</td>
         ${PAYK.map(([k, lab]) => `<td class="n">${ed ? `<input class="pin" data-k="${k}" inputmode="decimal" value="${l[k] ?? ''}" aria-label="${esc(lab)}">` : (L(l, k) ? money(l[k]).replace('.00', k === 'absent' ? '' : '.00') : '–')}</td>`).join('')}
-        <td class="n"><b>${money(net(l))}</b></td><td dir="auto">${ed ? `<input class="pnote" data-k="notes" value="${esc(l.notes || '')}" aria-label="Notes">` : esc(l.notes || '')}</td><td><button class="sm" type="button" data-slip="${esc(l.id)}">Payslip</button></td></tr>`).join('')}
-      <tr class="tot"><td>Total · ${lines.length} lines</td><td class="n">${money(T('salary'))}</td>${PAYK.map(([k]) => `<td class="n">${k === 'absent' ? whole(T(k)) : money(T(k))}</td>`).join('')}<td class="n">${money(lines.reduce((s, l) => s + net(l), 0))}</td><td></td><td></td></tr></tbody></table></div>
+        <td class="n"><b>${money(net(l))}</b></td><td class="n">${pctCell(payM, l)}</td><td dir="auto">${ed ? `<input class="pnote" data-k="notes" value="${esc(l.notes || '')}" aria-label="Notes">` : esc(l.notes || '')}</td><td><button class="sm" type="button" data-slip="${esc(l.id)}">Payslip</button></td></tr>`).join('')}
+      <tr class="tot"><td>Total · ${lines.length} lines</td><td class="n">${money(T('salary'))}</td>${PAYK.map(([k]) => `<td class="n">${k === 'absent' ? whole(T(k)) : money(T(k))}</td>`).join('')}<td class="n">${money(lines.reduce((s, l) => s + net(l), 0))}</td><td class="n">${low ? `<span class="palarm">⚠ ${low}</span>` : ''}</td><td></td><td></td></tr></tbody></table></div>
       ${ed ? `<div class="tools" style="margin-top:10px"><select id="pAddE" aria-label="Add employee to this month"><option value="">Add someone to this month…</option>${empOpts('', emps().filter(e => !p.lines[e.id]))}</select></div>` : ''}</section>`;
     $('pM').onchange = e => { payM = e.target.value; payroll() };
     if ($('pNew')) $('pNew').onclick = () => startMonth(nextM(last));
@@ -306,7 +320,7 @@ const PCHR = (() => {
     const list = rows.map(r => {
       const uid = String(cv(ws, 'B' + r)).trim(), nm = String(cv(ws, 'C' + r)), rout = String(cv(ws, 'D' + r)).trim(), acc = String(cv(ws, 'E' + r)).trim();
       let id = byId[idKey(uid)], how = 'id'; if (!id && byName[normN(nm)]) { id = byName[normN(nm)]; how = 'name' }
-      const e = id ? S.emp[id] : null, l = id ? (p.lines || {})[id] : null, app = l ? Math.round(r2(net(l) + Math.min(L(l, 'refund'), L(l, 'unpaid')))) : 0, sv = saved[uid];
+      const e = id ? S.emp[id] : null, l = id ? (p.lines || {})[id] : null, app = l ? wpsCalc(l) : 0, sv = saved[uid];
       const notes = [];
       if (!e) notes.push('Not in the app');
       else {
@@ -323,6 +337,7 @@ const PCHR = (() => {
     Object.values(S.pay).forEach(q => Object.values((q.wps || {}).rows || {}).forEach(v => v.just && used.add(v.just)));
     W = { wb, ws, fname, m, scr, list, prevW, reasons: [...used], outside: current().filter(e => !inFile.has(e.id)), ext: /\.xlsx$/i.test(fname) ? 'xlsx' : 'xls', savedAt: (p.wps || {}).at };
     msg(''); wpsView();
+    if (can()) { const up = list.filter(x => x.id && x.contract > 0 && +(S.emp[x.id].mohreSal || 0) !== x.contract); up.forEach(x => write('emp/' + x.id, d => d.update({ mohreSal: x.contract }))); if (up.length) msg('MOHRE contract salary copied from the file into ' + up.length + ' employee record' + (up.length > 1 ? 's' : '') + '.') }
   }
   function wpsKpis() {
     const L2 = W.list, tot = L2.reduce((s, x) => s + x.fixed + x.amt, 0), need = L2.filter(x => wVar(x) && !x.just).length, chg = L2.filter(x => x.amt !== Math.max(x.app, 0)).length;
