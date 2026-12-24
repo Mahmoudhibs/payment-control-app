@@ -234,8 +234,8 @@ const PCHR = (() => {
     if (!payM) { $('hrBody').innerHTML = `<section class="glass"><p class="note">No payroll months yet.</p>${canStart ? '<button class="pri" type="button" id="pNew">Start payroll for ' + esc(mName(todayS().slice(0, 7))) + '</button>' : ''}</section>`; if ($('pNew')) $('pNew').onclick = () => startMonth(todayS().slice(0, 7)); return }
     const p = S.pay[payM], lines = payLines(payM), draft = p.status !== 'closed', ed = draft && can();
     const T = k => lines.reduce((s, l) => s + L(l, k), 0);
-    // Other additions, Penalties and Deductions show only in a month where someone has an amount in them.
-    const PK = PAYK.filter(([k]) => !['other', 'pen', 'ded'].includes(k) || lines.some(l => L(l, k)));
+    // Additional, Other additions, Penalties, Deductions and Advance recovery show only in a month where someone has an amount in them.
+    const PK = PAYK.filter(([k]) => !['add', 'other', 'pen', 'ded', 'adv'].includes(k) || lines.some(l => L(l, k)));
     const low = lines.filter(l => { const q = wpsPct(payM, l); return q != null && q < WPS_MIN }).length, noM = lines.filter(l => wpsPct(payM, l) == null).length;
     $('hrBody').innerHTML = `<section class="glass"><div class="hrow"><div class="tools"><select id="pM" aria-label="Month">${ms.slice().reverse().map(m => `<option value="${m}"${m === payM ? ' selected' : ''}>${esc(mName(m))}${S.pay[m].status === 'closed' ? '' : ' (draft)'}</option>`).join('')}</select>${st(draft ? 'Draft' : 'Completed').replace('Completed', 'Closed')}</div>
       <div class="tools">${canStart ? `<button type="button" id="pNew">Start ${esc(mName(nextM(last)))}</button>` : ''}<button type="button" id="pWps">Fill WPS file</button><button type="button" id="pSum">Payroll summary PDF</button><button type="button" id="pAll">All payslips PDF</button>
