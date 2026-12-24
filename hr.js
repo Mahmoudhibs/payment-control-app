@@ -449,13 +449,14 @@ const PCHR = (() => {
 
   /* ---------- documents ---------- */
   let fD = { all: false, doc: '' };
+  const byEmp = list => { const g = new Map(); list.forEach(a => { if (!g.has(a.id)) g.set(a.id, []); g.get(a.id).push(a) }); return [...g.values()] };
   function documents() {
     const n = notice(), list = alerts(fD.all).filter(a => !fD.doc || a.doc === fD.doc);
     head('Documents to renew', `Alerts: passport ${n.passport} days before expiry · Emirates ID and work permit ${n.eid} / ${n.wp} days before`);
     $('hrBody').innerHTML = `<section class="glass"><div class="hrow"><div class="tools"><select id="dD" aria-label="Document"><option value="">All documents</option>${['Passport', 'Residence / Emirates ID', 'Work Permit / Labour Card'].map(d => `<option${d === fD.doc ? ' selected' : ''}>${d}</option>`).join('')}</select>
       <select id="dA" aria-label="Show"><option value="">Expired &amp; due only</option><option value="1"${fD.all ? ' selected' : ''}>All documents</option></select></div><button type="button" id="dPdf">Documents report PDF</button></div>
       <div class="hscroll"><table class="ht"><thead><tr><th>Employee</th><th>Document</th><th>Number</th><th>Expiry</th><th class="n">Days left</th><th>Status</th></tr></thead><tbody>
-      ${list.map(a => `<tr><td><button class="lnk" type="button" data-emp="${esc(a.id)}">${esc(title(a.name))}</button></td><td>${esc(a.doc)}</td><td>${esc(a.no || '–')}</td><td>${showD(a.exp)}</td><td class="n">${a.days}</td><td>${st(a.st)}</td></tr>`).join('') || '<tr><td colspan="6" class="note">Nothing to renew.</td></tr>'}</tbody></table></div>
+      ${byEmp(list).map(g => g.map((a, i) => `<tr${i ? ' class="dsub"' : ''}>${i ? '' : `<td rowspan="${g.length}"><button class="lnk" type="button" data-emp="${esc(a.id)}">${esc(title(a.name))}</button></td>`}<td>${esc(a.doc)}</td><td>${esc(a.no || '–')}</td><td>${showD(a.exp)}</td><td class="n">${a.days}</td><td>${st(a.st)}</td></tr>`).join('')).join('') || '<tr><td colspan="6" class="note">Nothing to renew.</td></tr>'}</tbody></table></div>
       <p class="note">Missing expiry dates are not checked. ${current().filter(e => !e.passExp || !e.eidExp || !e.wpExp).length} current employees have at least one expiry date missing.</p></section>`;
     $('dD').onchange = e => { fD.doc = e.target.value; documents() }; $('dA').onchange = e => { fD.all = !!e.target.value; documents() };
     $('dPdf').onclick = () => pdf('documents');
@@ -634,7 +635,7 @@ const PCHR = (() => {
       }
       if (kind === 'documents') {
         const al = alerts(), d = newDoc('Documents to renew', al.length + ' expired or due · ' + showD(T));
-        table(d, [['Employee'], ['Document'], ['Number'], ['Expiry'], ['Days left', 1], ['Status']], al.map(a => [pt(title(a.name)), a.doc, pt(a.no || ''), showD(a.exp), a.days, a.st]).concat(al.length ? [] : [['Nothing to renew.', '', '', '', '', '']]));
+        table(d, [['Employee'], ['Document'], ['Number'], ['Expiry'], ['Days left', 1], ['Status']], byEmp(al).flatMap(g => g.map((a, i) => [...(i ? [] : [{ content: pt(title(a.name)), rowSpan: g.length, styles: { valign: 'top', fontStyle: 'bold' } }]), a.doc, pt(a.no || ''), showD(a.exp), a.days, a.st])).concat(al.length ? [] : [['Nothing to renew.', '', '', '', '', '']]));
         return finish(d, 'Documents to renew ' + T + '.pdf');
       }
       if (kind === 'leave') {
