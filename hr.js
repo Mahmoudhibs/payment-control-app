@@ -287,14 +287,15 @@ const PCHR = (() => {
   const MON3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   let xl = null, W = null;
   function loadXL() {
-    if (window.XLSX) return Promise.resolve();
-    if (!xl) xl = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'vendor/xlsx.core.min.js'; sc.onload = res; sc.onerror = () => { xl = null; sc.remove(); rej(new Error('could not load the Excel tools')) }; document.head.appendChild(sc) });
+    if (window.XLSX && window.XLSPatch) return Promise.resolve();
+    const add = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => { sc.remove(); rej(new Error('could not load the Excel tools')) }; document.head.appendChild(sc) });
+    if (!xl) xl = Promise.all([window.XLSX ? null : add('vendor/xlsx.core.min.js'), window.XLSPatch ? null : add('xlspatch.js')]).catch(e => { xl = null; throw e });
     return xl;
   }
   const normN = s => String(s || '').toUpperCase().replace(/\s+/g, ' ').trim();
   const idKey = s => String(s ?? '').replace(/\D/g, '').replace(/^0+/, '');
   function pickFile(cb) { document.querySelectorAll('input.wpsin').forEach(x => x.remove()); const inp = document.createElement('input'); inp.type = 'file'; inp.className = 'wpsin'; inp.hidden = true; inp.accept = '.xls,.xlsx,application/vnd.ms-excel'; inp.onchange = () => { const f = inp.files && inp.files[0]; inp.remove(); if (f) cb(f) }; document.body.appendChild(inp); inp.click() }
-  async function readSheet(f) { await loadXL(); const wb = window.XLSX.read(await f.arrayBuffer(), { type: 'array', cellNF: true }); return { wb, ws: wb.Sheets[wb.SheetNames[0]] } }
+  async function readSheet(f) { await loadXL(); const buf = new Uint8Array(await f.arrayBuffer()), wb = window.XLSX.read(buf, { type: 'array', cellNF: true }); return { wb, ws: wb.Sheets[wb.SheetNames[0]], buf } }
   const cv = (ws, a) => ws[a] ? ws[a].v : '';
   function edr(ws) {
     const R = window.XLSX.utils.decode_range(ws['!ref'] || 'A1'), rows = []; let scr = null;
@@ -306,11 +307,11 @@ const PCHR = (() => {
   function wpsStart() {
     pickFile(async f => {
       msg('Reading ' + f.name + '…');
-      try { const { wb, ws } = await readSheet(f); wpsBuild(wb, ws, f.name) }
+      try { const { wb, ws, buf } = await readSheet(f); wpsBuild(wb, ws, f.name, buf) }
       catch (e) { msg('Could not read this file (' + (e.message || e) + '). Choose the WPS template downloaded from the Al Ansari portal.') }
     });
   }
-  function wpsBuild(wb, ws, fname) {
+  function wpsBuild(wb, ws, fname, buf) {
     const { rows, scr } = edr(ws);
     if (!rows.length || !scr) return msg('This file has no EDR and SCR rows. Choose the WPS (SIF) template downloaded from the Al Ansari portal.');
     const ps = /^(\d\d?)-([A-Za-z]{3})-(\d{4})$/.exec(String(cv(ws, 'F' + rows[0])).trim()), mi = ps ? MON3.findIndex(x => x.toUpperCase() === ps[2].toUpperCase()) : -1;
@@ -337,7 +338,7 @@ const PCHR = (() => {
     list.forEach(x => { if (x.just == null) x.just = defJust(x, prevW) });
     const inFile = new Set(list.map(x => x.id).filter(Boolean)), used = new Set(WPSR);
     Object.values(S.pay).forEach(q => Object.values((q.wps || {}).rows || {}).forEach(v => v.just && used.add(v.just)));
-    W = { wb, ws, fname, m, scr, list, prevW, reasons: [...used], outside: current().filter(e => !inFile.has(e.id)), ext: /\.xlsx$/i.test(fname) ? 'xlsx' : 'xls', savedAt: (p.wps || {}).at };
+    W = { wb, ws, buf, fname, m, scr, list, prevW, reasons: [...used], outside: current().filter(e => !inFile.has(e.id)), ext: /\.xlsx$/i.test(fname) ? 'xlsx' : 'xls', savedAt: (p.wps || {}).at };
     msg(''); wpsView();
     if (can()) { const up = list.filter(x => x.id && x.contract > 0 && +(S.emp[x.id].mohreSal || 0) !== x.contract); up.forEach(x => write('emp/' + x.id, d => d.update({ mohreSal: x.contract }))); if (up.length) msg('MOHRE contract salary copied from the file into ' + up.length + ' employee record' + (up.length > 1 ? 's' : '') + '.') }
   }
@@ -382,17 +383,22 @@ const PCHR = (() => {
     });
   }
   function wpsSave() {
-    if (!W || !window.XLSX) return msg('Choose the WPS file again.');
-    const { ws, list, scr, m } = W; let tot = 0;
-    for (const x of list) {
-      tot += x.fixed + x.amt;
-      ws['J' + x.r] = { t: 'n', v: x.amt, z: '0.00' };
-      ws['M' + x.r] = { t: 'n', v: wVar(x), z: '0.00' };
-      if (x.just) ws['N' + x.r] = { t: 's', v: x.just }; else delete ws['N' + x.r];
-    }
-    ws['G' + scr] = { t: 'n', v: list.length, z: '@' };
-    ws['H' + scr] = { t: 'n', v: r2(tot), z: '0.00' };
-    const xlsx = W.ext === 'xlsx', out = window.XLSX.write(W.wb, { type: 'array', bookType: xlsx ? 'xlsx' : 'biff8' });
+    if (!W || !window.XLSX || !window.XLSPatch) return msg('Choose the WPS file again.');
+    const { ws, list, scr, m } = W, xlsx = W.ext === 'xlsx'; let tot = 0, out;
+    list.forEach(x => { tot += x.fixed + x.amt });
+    try {
+      if (xlsx) {
+        for (const x of list) { ws['J' + x.r] = { t: 'n', v: x.amt, z: '0.00' }; ws['M' + x.r] = { ...(ws['M' + x.r] || {}), t: 'n', v: wVar(x), z: '0.00' }; if (x.just) ws['N' + x.r] = { t: 's', v: x.just }; else delete ws['N' + x.r] }
+        ws['H' + scr] = { ...(ws['H' + scr] || {}), t: 'n', v: r2(tot), z: '0.00' };
+        out = window.XLSX.write(W.wb, { type: 'array', bookType: 'xlsx' });
+      } else {
+        // .xls from the portal: change only these cells in Al Ansari's own file; formulas, formats,
+        // column widths and everything else stay byte for byte as they were
+        const ed = []; for (const x of list) ed.push({ r: x.r - 1, c: 9, n: x.amt }, { r: x.r - 1, c: 12, n: wVar(x) }, { r: x.r - 1, c: 13, s: x.just || '' });
+        ed.push({ r: scr - 1, c: 7, n: r2(tot) });
+        out = window.XLSPatch.patch(W.buf, ed);
+      }
+    } catch (e) { return msg('Could not fill the file (' + (e.message || e) + '). Nothing was saved. Please send this message to support.') }
     const [y, mo] = m.split('-'), name = mo + '_Payroll_' + MON3[+mo - 1] + '_' + y + '.' + W.ext;
     const type = xlsx ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/vnd.ms-excel';
     saveFile(new Blob([out], { type }), name, type);
