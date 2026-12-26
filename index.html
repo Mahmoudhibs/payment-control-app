@@ -424,6 +424,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
 .ht td[rowspan]{vertical-align:top;border-bottom:1px solid var(--line)}.ht tr.dsub td{border-top:0}
 .ht.act td:first-child{white-space:nowrap;color:var(--mute)}.ht.act td:last-child{min-width:280px}
 .chq .chstrip{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 16px}@media(max-width:860px){.chq .chstrip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cmgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-top:10px}@media(max-width:600px){.cmgrid{grid-template-columns:1fr}}.cmt input{min-height:36px;padding:4px 8px;font-size:14px;min-width:110px}.cmt td{padding:4px}
 .chg{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-bottom:10px;overflow:hidden}.chh{all:unset;box-sizing:border-box;display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;cursor:pointer}.chh b{display:block;font-size:16px}.chh small{color:var(--mute);font-size:13px}.chh i{font-style:normal;font-size:22px;color:var(--acc)}.chb{padding:0 14px 14px}.chb .tools{margin-top:10px}.chlate{color:#c2410c!important;font-weight:600}
 .hst.a{background:#e9f7ee;color:#166534}.hst.l{background:#fff1e6;color:#c2410c}.hst.x{background:var(--acc);color:#fff}.hst.o{background:var(--sand);color:var(--mute)}
 .hrchart{display:flex;align-items:flex-end;gap:6px;height:200px;margin-top:12px}
@@ -583,6 +584,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
  <div class="ropts" id="repOpts" role="group" aria-label="Sections in the report"></div>
  <div id="repBody" class="rpage"></div>
 </div>
+<div class="ovl" id="chMany"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="cmT"><h2 id="cmT">Add many cheques</h2><div class="note" id="cmSub"></div><div id="cmBody"></div></div></div>
 <div class="toast" id="toast"><span id="tText"></span><button class="sm" id="tUndo" type="button">Undo</button></div>
 <div class="ovl" id="gate"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="gT">
  <div class="logo"><img src="icons/icon-192.png" alt=""><h2 id="gT">Homevy Control</h2></div>
@@ -971,7 +973,7 @@ function renderCheques(){
     ${cs.map(c=>`<tr><td><b>${esc(c.no)}</b></td><td>${esc(showDate(c.date))}</td><td>${esc(showDate(cDue(c)))}${c.status==='Pending'&&cDue(c)<t?'<small class="chlate">past due</small>':''}</td><td class="n">${esc(fmt(c.amount))}</td><td>${esc(c.bank||'–')}</td><td>${esc(c.to||'–')}</td><td><span class="hst ${stc[c.status]||'o'}">${esc(c.status)}</span>${c.status==='Cleared'&&c.cleared?'<small>'+esc(showDate(c.cleared))+'</small>':''}</td><td dir="auto">${esc(c.note||'')}</td>
      <td class="n">${ed?`${c.status==='Pending'?`<button class="sm pri" type="button" data-chclr="${esc(p.id)}|${esc(c.id)}">Mark cleared</button> `:''}<button class="sm" type="button" data-chedit="${esc(p.id)}|${esc(c.id)}">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="9" class="note">No cheques yet.</td></tr>'}
     <tr class="tot"><td colspan="3">Total · ${allc.length}</td><td class="n">${esc(fmt(sum(allc.filter(c=>c.status!=='Cancelled'))))}</td><td colspan="5"><small>not counting cancelled</small></td></tr></tbody></table></div>
-    ${ed?`<div class="tools"><button class="pri sm" type="button" data-chadd="${esc(p.id)}">+ Add cheque</button><button class="sm" type="button" data-chgedit="${esc(p.id)}">Rename group</button><button class="sm" type="button" data-open="${esc(p.id)}">Payee history</button></div>`:''}</div>`:''}</div>`}).join('')||'<p class="note">No cheques match.</p>':'<p class="note">No cheque groups yet. Add one, for example Office Rent or Labor Camp.</p>';
+    ${ed?`<div class="tools"><button class="pri sm" type="button" data-chadd="${esc(p.id)}">+ Add cheque</button><button class="sm" type="button" data-chmany="${esc(p.id)}">+ Add many cheques</button><button class="sm" type="button" data-chgedit="${esc(p.id)}">Rename group</button><button class="sm" type="button" data-open="${esc(p.id)}">Payee history</button></div>`:''}</div>`:''}</div>`}).join('')||'<p class="note">No cheques match.</p>':'<p class="note">No cheque groups yet. Add one, for example Office Rent or Labor Camp.</p>';
 }
 $('chQ').addEventListener('input',renderCheques);$('chS').addEventListener('change',renderCheques);
 document.addEventListener('click',async e=>{
@@ -983,6 +985,53 @@ document.addEventListener('click',async e=>{
  else if(d.chgedit){const p=S.payees.find(x=>x.id===d.chgedit);open({form:'chgroup',title:'Rename cheque group',vals:{name:p.name,desc:p.desc||''},save:v=>write('payees/'+p.id,r=>r.update({name:v.name,desc:v.desc}))})}
  else if(b.id==='chAddG'){open({form:'chgroup',title:'Add cheque group',sub:'It is also added as a payee under "'+CHG()+'".',ok:'Add',save:v=>{if(S.payees.some(p=>String(p.name).trim().toLowerCase()===v.name.toLowerCase()))return (($('fErr').textContent='A payee with this name already exists.'),false);const id=newId(),order=Math.max(0,...S.payees.map(p=>+p.order||0))+1;openCh.add(id);return write('payees/'+id,r=>r.set({name:v.name,desc:v.desc,group:CHG(),chq:true,opening:0,order,month:curM(),cheques:[],by:who(),at:Date.now()}))}})}
 });
+
+/* ---------- many cheques at once ---------- */
+const addMon=(d,n)=>{const [y,m,dd]=d.split('-').map(Number),t=new Date(Date.UTC(y,m-1+n,1)),last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();t.setUTCDate(Math.min(dd,last));return t.toISOString().slice(0,10)};
+const nextNo=(no,i)=>{const m=String(no).match(/^(.*?)(\d+)$/);if(!m)return i?'':String(no);const n=String(BigInt(m[2])+BigInt(i));return m[1]+n.padStart(m[2].length,'0')};
+let CM=null;
+function manyOpen(pid){const p=S.payees.find(x=>x.id===pid);if(!p)return;CM={pid,rows:null};$('cmSub').textContent=p.name;manyForm({date:today(),count:4,every:3});$('chMany').classList.add('on')}
+function manyClose(){CM=null;$('chMany').classList.remove('on')}
+function manyForm(v){
+ $('cmBody').innerHTML=`<form id="cmF" class="cmgrid" novalidate>
+ <label>First cheque number<input id="cm_no" value="${esc(v.no||'')}" required></label>
+ <label>First cheque date<input id="cm_date" type="date" value="${esc(v.date||'')}" required></label>
+ <label>How many cheques<input id="cm_count" inputmode="numeric" value="${esc(v.count||'')}" required></label>
+ <label>Every<select id="cm_every">${[[1,'1 month (monthly)'],[2,'2 months'],[3,'3 months'],[4,'4 months'],[6,'6 months'],[12,'12 months (yearly)']].map(([n,l])=>`<option value="${n}"${+v.every===n?' selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Amount of each cheque (${esc(cur())})<input id="cm_amount" inputmode="decimal" value="${esc(v.amount||'')}" required></label>
+ <label>Bank<input id="cm_bank" value="${esc(v.bank||'')}"></label>
+ <label>Paid to<input id="cm_to" value="${esc(v.to||'')}"></label>
+ <label>Note<input id="cm_note" value="${esc(v.note||'')}"></label>
+ <p class="note" style="grid-column:1/-1">Numbers go up by 1 (500266, 500267…). Each due date is the cheque date; you can change any row on the next step.</p>
+ <div class="note" id="cmErr" role="alert" style="grid-column:1/-1"></div>
+ <div class="btns" style="grid-column:1/-1"><button type="button" id="cmCancel">Cancel</button><button class="pri" type="submit">Next: check the list</button></div></form>`;
+ setTimeout(()=>$('cm_no').focus(),30);
+}
+function manyList(){
+ const r=CM.rows;$('cmBody').innerHTML=`<div class="hscroll"><table class="ht cmt"><thead><tr><th>#</th><th>Cheque no.</th><th>Cheque date</th><th>Due date</th><th class="n">Amount</th><th>Bank</th><th>Paid to</th><th>Note</th></tr></thead><tbody>
+ ${r.map((x,i)=>`<tr><td>${i+1}</td><td><input data-cm="${i}|no" value="${esc(x.no)}"></td><td><input type="date" data-cm="${i}|date" value="${esc(x.date)}"></td><td><input type="date" data-cm="${i}|due" value="${esc(x.due)}"></td><td class="n"><input inputmode="decimal" data-cm="${i}|amount" value="${esc(x.amount)}"></td><td><input data-cm="${i}|bank" value="${esc(x.bank)}"></td><td><input data-cm="${i}|to" value="${esc(x.to)}"></td><td><input data-cm="${i}|note" value="${esc(x.note)}"></td></tr>`).join('')}
+ <tr class="tot"><td colspan="4">Total · ${r.length} cheques</td><td class="n" id="cmTot">${esc(fmt(r.reduce((a,x)=>a+(num(x.amount)||0),0)))}</td><td colspan="3"></td></tr></tbody></table></div>
+ <div class="note" id="cmErr" role="alert"></div>
+ <div class="btns"><button type="button" id="cmBack">Back</button><button type="button" id="cmCancel">Cancel</button><button class="pri" type="button" id="cmSave">Save ${r.length} cheques</button></div>`;
+}
+$('chMany').addEventListener('submit',e=>{e.preventDefault();const g=id=>$('cm_'+id).value.trim(),err=$('cmErr');
+ const v={no:g('no'),date:g('date'),count:parseInt(g('count'),10),every:+g('every'),amount:g('amount'),bank:g('bank'),to:g('to'),note:g('note')};
+ if(!v.no){err.textContent='First cheque number is required.';return}if(!v.date){err.textContent='First cheque date is required.';return}
+ if(!(v.count>=1&&v.count<=60)){err.textContent='How many cheques must be 1 to 60.';return}if(!v.amount||isNaN(num(v.amount))){err.textContent='Amount must be a number.';return}
+ CM.form=v;CM.rows=Array.from({length:v.count},(_,i)=>{const d=addMon(v.date,i*v.every);return {no:nextNo(v.no,i),date:d,due:d,amount:v.amount,bank:v.bank,to:v.to,note:v.note}});manyList()});
+$('chMany').addEventListener('input',e=>{const k=e.target.dataset.cm;if(!k||!CM)return;const [i,f]=k.split('|');CM.rows[+i][f]=e.target.value;if(f==='amount')$('cmTot').textContent=fmt(CM.rows.reduce((a,x)=>a+(num(x.amount)||0),0))});
+$('chMany').addEventListener('click',async e=>{const b=e.target.closest('button');if(e.target===$('chMany')||b?.id==='cmCancel'){manyClose();return}
+ if(b?.id==='cmBack'){manyForm(CM.form);return}
+ if(b?.id==='cmSave'){const err=$('cmErr'),r=CM.rows;for(const [i,x] of r.entries()){if(!x.no||!x.date){err.textContent='Row '+(i+1)+': cheque number and date are needed.';return}if(isNaN(num(x.amount))||x.amount===''){err.textContent='Row '+(i+1)+': amount must be a number.';return}}
+  const p=S.payees.find(x=>x.id===CM.pid);if(!p)return;const have=new Set((p.cheques||[]).map(c=>String(c.no)));const dup=r.filter(x=>have.has(String(x.no))).map(x=>x.no);
+  if(dup.length&&!confirm('These cheque numbers are already in this group: '+dup.join(', ')+'. Save anyway?'))return;
+  busyB(b,true);const add=[];
+  for(const x of r){const c={id:newId(),no:x.no,date:x.date,due:x.due||x.date,amount:num(x.amount)||0,bank:x.bank||'',to:x.to||'',status:'Pending',note:x.note||'',cleared:'',by:who(),at:Date.now()};c.dueMove=newId();
+   if(!await write('moves/'+c.dueMove,d=>d.set({kind:'update',amount:c.amount,date:c.date,ref:p.id,chq:c.id,note:chqLabel(c),at:Date.now(),by:who()}))){busyB(b,false);err.textContent='Saving stopped. Check the connection and try again.';return}add.push(c)}
+  const cur0=S.payees.find(x=>x.id===CM.pid);const ok=await write('payees/'+p.id,d=>d.update({cheques:[...((cur0||p).cheques||[]),...add]}));busyB(b,false);
+  if(ok){openCh.add(p.id);manyClose();toast(add.length+' cheques added to '+p.name+'.',null)}}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&CM)manyClose()});
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-chmany]');if(b)manyOpen(b.dataset.chmany)});
 
 /* ---------- groups ---------- */
 const DEF_GROUPS=['Materials & suppliers','Subcontractors','Labour & salaries','Government & VAT','Petty cash','Cheques & debit','Other'];
