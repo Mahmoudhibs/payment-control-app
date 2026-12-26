@@ -7,7 +7,7 @@ const PCHR = (() => {
   const COLLS = ['emp', 'pay', 'leave', 'adv', 'set'];
   const FMT = 'homevy-hr-v1';
   const STATUSES = ['Active', 'On Leave', 'Left'];
-  const TABS = [['overview', 'Overview'], ['employees', 'Employees'], ['payroll', 'Payroll'], ['leave', 'Leave'], ['advances', 'Advances'], ['documents', 'Documents'], ['gratuity', 'Gratuity'], ['reports', 'Reports'], ['settings', 'Settings']];
+  const TABS = [['overview', 'Overview'], ['employees', 'Employees'], ['payroll', 'Payroll'], ['leave', 'Leave'], ['advances', 'Advances'], ['documents', 'Documents'], ['gratuity', 'Gratuity'], ['reports', 'Reports'], ['activity', 'Activity'], ['settings', 'Settings']];
   let db = null, access = 'none', ro = true, tab = localStorage.getItem('hr_tab') || 'overview', state = 'off';
   const S = { emp: {}, pay: {}, leave: {}, adv: {}, set: {} };
 
@@ -72,9 +72,14 @@ const PCHR = (() => {
   /* ---------- screen ---------- */
   const can = () => !ro;
   function msg(t) { const m = $('hrMsg'); if (m) { m.textContent = t || ''; m.hidden = !t } }
-  async function write(path, fn, okText) {
+  // act: what changed, in words, for the Activity tab (text, or [area, text])
+  async function write(path, fn, okText, act) {
     if (ro) { msg('You can view HR but not change it.'); return false }
-    try { await fn(db.doc(path)); if (okText) msg(okText); return true } catch (e) { msg('Could not save (' + (e.message || e) + '). Check your connection and try again.'); return false }
+    try { await fn(db.doc(path)); if (okText) msg(okText); if (act) Array.isArray(act) ? log(act[0], act[1]) : log(path.split('/')[0], act); return true } catch (e) { msg('Could not save (' + (e.message || e) + '). Check your connection and try again.'); return false }
+  }
+  function log(area, text) {
+    if (ro || !db) return; const at = Date.now();
+    db.doc('set/log-' + at.toString(36) + Math.random().toString(36).slice(2, 6)).set({ log: 1, area, text: String(text).slice(0, 600), by: who(), at }).catch(() => {});
   }
   function shell() {
     $('hrApp').innerHTML = `<div class="wrap">
@@ -86,7 +91,7 @@ const PCHR = (() => {
   function draw() {
     if (!$('hrBody')) return;
     document.querySelectorAll('[data-hrtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.hrtab === tab));
-    const f = { overview, employees, payroll, leave, advances, documents, gratuity, reports, settings }[tab] || overview;
+    const f = { overview, employees, payroll, leave, advances, documents, gratuity, reports, activity, settings }[tab] || overview;
     const sy = scrollY; f(); scrollTo(0, sy);
   }
   const head = (t, s) => { $('hrTitle').textContent = t; $('hrSub').textContent = s };
@@ -188,8 +193,9 @@ const PCHR = (() => {
       fields: EMPF(), vals: e,
       save: v => { if (Object.values(S.emp).some((x, i) => x.name && x.name.toLowerCase() === v.name.toLowerCase() && Object.keys(S.emp)[i] !== id)) return 'Another employee already has this name.';
         const nid = id || newId('e'), order = id ? e.order : Math.max(0, ...Object.values(S.emp).map(x => x.order || 0)) + 1;
-        return write('emp/' + nid, d => d.set(clean({ ...v, name: v.name.toUpperCase(), order, by: who(), at: Date.now() })), id ? 'Saved.' : 'Employee added.') },
-      remove: id && !used ? () => write('emp/' + id, d => d.delete(), 'Employee deleted.') : null
+        const chg = id ? EMPF().filter(([k, , ty]) => ty !== 'h' && String(e[k] ?? '') !== String((k === 'name' ? (v.name || '').toUpperCase() : v[k]) ?? '')).map(([k, lab]) => k === 'notes' ? lab : lab + ': ' + (e[k] ?? '–') + ' → ' + (v[k] ?? '–')) : [];
+        return write('emp/' + nid, d => d.set(clean({ ...v, name: v.name.toUpperCase(), order, by: who(), at: Date.now() })), id ? 'Saved.' : 'Employee added.', id ? (chg.length ? 'Edited ' + title(v.name) + ' · ' + chg.join(' · ') : null) : 'Added employee ' + title(v.name)) },
+      remove: id && !used ? () => write('emp/' + id, d => d.delete(), 'Employee deleted.', 'Deleted employee ' + title(e.name)) : null
     });
   }
 
@@ -255,27 +261,30 @@ const PCHR = (() => {
     $('pWps').onclick = wpsStart;
     $('pSum').onclick = () => pdf('payroll', { m: payM });
     $('pAll').onclick = () => pdf('payslips', { m: payM });
-    if ($('pClose')) $('pClose').onclick = async e => { const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to close ' + mName(payM); return } await write('pay/' + payM, d => d.update({ status: 'closed', closedBy: who(), closedAt: Date.now() }), mName(payM) + ' closed and saved in history.') };
-    if ($('pOpen')) $('pOpen').onclick = () => write('pay/' + payM, d => d.update({ status: 'draft' }), mName(payM) + ' reopened.');
+    if ($('pClose')) $('pClose').onclick = async e => { const b = e.target; if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to close ' + mName(payM); return } await write('pay/' + payM, d => d.update({ status: 'closed', closedBy: who(), closedAt: Date.now() }), mName(payM) + ' closed and saved in history.', 'Closed payroll ' + mName(payM)) };
+    if ($('pOpen')) $('pOpen').onclick = () => write('pay/' + payM, d => d.update({ status: 'draft' }), mName(payM) + ' reopened.', 'Reopened payroll ' + mName(payM));
     $('hrBody').querySelectorAll('[data-slip]').forEach(b => b.onclick = () => pdf('payslip', { id: b.dataset.slip, m: payM }));
     $('hrBody').querySelectorAll('.pin,.pnote').forEach(inp => inp.onchange = () => saveLine(inp));
-    if ($('pAddE')) $('pAddE').onchange = e => { const id = e.target.value; if (!id) return; const em = S.emp[id]; write('pay/' + payM, d => d.update({ lines: { ...p.lines, [id]: clean({ job: em.job, salary: em.salary }) }, order: [...(p.order || Object.keys(p.lines)), id] }), title(em.name) + ' added to ' + mName(payM) + '.') };
+    if ($('pAddE')) $('pAddE').onchange = e => { const id = e.target.value; if (!id) return; const em = S.emp[id]; write('pay/' + payM, d => d.update({ lines: { ...p.lines, [id]: clean({ job: em.job, salary: em.salary }) }, order: [...(p.order || Object.keys(p.lines)), id] }), title(em.name) + ' added to ' + mName(payM) + '.', 'Added ' + title(em.name) + ' to payroll ' + mName(payM)) };
   }
   async function saveLine(inp) {
-    const id = inp.closest('tr').dataset.line, k = inp.dataset.k, p = S.pay[payM], l = { ...(p.lines[id] || {}) };
+    const id = inp.closest('tr').dataset.line, k = inp.dataset.k, p = S.pay[payM], old = p.lines[id] || {}, l = { ...old };
     if (k === 'notes') { const v = inp.value.trim(); if (v) l.notes = v; else delete l.notes }
     else {
       const v = num(inp.value); if (isNaN(v)) { msg('Please type a number.'); inp.focus(); return }
       if (v) l[k] = v; else delete l[k];
       if (k === 'absent' || k === 'salary') { const ad = r2(L(l, 'salary') / 30 * L(l, 'absent')); if (ad) l.absDed = ad; else delete l.absDed }
     }
-    await write('pay/' + payM, d => d.update({ lines: { ...p.lines, [id]: l } }), 'Saved · ' + title(empName(id)) + ': net ' + money(net(l)) + ' AED');
+    const lab = k === 'salary' ? 'Salary' : k === 'notes' ? 'Notes' : (PAYK.find(x => x[0] === k) || [, k])[1];
+    if (k === 'notes' ? (old.notes || '') === (l.notes || '') : L(old, k) === L(l, k)) return;
+    await write('pay/' + payM, d => d.update({ lines: { ...p.lines, [id]: l } }), 'Saved · ' + title(empName(id)) + ': net ' + money(net(l)) + ' AED',
+      'Payroll ' + mName(payM) + ' · ' + title(empName(id)) + ' · ' + lab + ': ' + (k === 'notes' ? (old.notes || '–') + ' → ' + (l.notes || '–') : (k === 'absent' ? (L(old, k) + ' → ' + L(l, k) + ' days') : money(L(old, k)) + ' → ' + money(L(l, k))) + ' (net ' + money(net(old)) + ' → ' + money(net(l)) + ')'));
   }
   async function startMonth(m) {
     if (S.pay[m]) { payM = m; return payroll() }
     const list = emps().filter(e => e.status === 'Active' || e.status === 'On Leave'), lines = {};
     list.forEach(e => { lines[e.id] = clean({ job: e.job, salary: e.salary }) });
-    if (await write('pay/' + m, d => d.set({ month: m, status: 'draft', lines, order: list.map(e => e.id), by: who(), at: Date.now() }), mName(m) + ' started with ' + list.length + ' employees.')) { payM = m; payroll() }
+    if (await write('pay/' + m, d => d.set({ month: m, status: 'draft', lines, order: list.map(e => e.id), by: who(), at: Date.now() }), mName(m) + ' started with ' + list.length + ' employees.', 'Started payroll ' + mName(m) + ' with ' + list.length + ' employees')) { payM = m; payroll() }
   }
 
   /* ---------- WPS file (Al Ansari SIF template) ---------- */
@@ -340,7 +349,7 @@ const PCHR = (() => {
     Object.values(S.pay).forEach(q => Object.values((q.wps || {}).rows || {}).forEach(v => v.just && used.add(v.just)));
     W = { wb, ws, buf, fname, m, scr, list, prevW, reasons: [...used], outside: current().filter(e => !inFile.has(e.id)), ext: /\.xlsx$/i.test(fname) ? 'xlsx' : 'xls', savedAt: (p.wps || {}).at };
     msg(''); wpsView();
-    if (can()) { const up = list.filter(x => x.id && x.contract > 0 && +(S.emp[x.id].mohreSal || 0) !== x.contract); up.forEach(x => write('emp/' + x.id, d => d.update({ mohreSal: x.contract }))); if (up.length) msg('MOHRE contract salary copied from the file into ' + up.length + ' employee record' + (up.length > 1 ? 's' : '') + '.') }
+    if (can()) { const up = list.filter(x => x.id && x.contract > 0 && +(S.emp[x.id].mohreSal || 0) !== x.contract); up.forEach(x => write('emp/' + x.id, d => d.update({ mohreSal: x.contract }))); if (up.length) log('wps', 'MOHRE contract salary copied from ' + fname + ' for ' + up.length + ' employees: ' + up.map(x => title(x.nm) + ' ' + whole(x.contract)).join(', ')); if (up.length) msg('MOHRE contract salary copied from the file into ' + up.length + ' employee record' + (up.length > 1 ? 's' : '') + '.') }
   }
   function wpsKpis() {
     const L2 = W.list, tot = L2.reduce((s, x) => s + x.fixed + x.amt, 0), need = L2.filter(x => wVar(x) && !x.just).length, chg = L2.filter(x => x.amt !== Math.max(x.app, 0)).length;
@@ -404,8 +413,9 @@ const PCHR = (() => {
     saveFile(new Blob([out], { type }), name, type);
     if (!can()) return;
     const rows = Object.fromEntries(list.map(x => [x.uid, clean({ amt: x.amt, just: x.just, id: x.id })]));
-    write('pay/' + m, d => d.update({ wps: { rows, total: r2(tot), file: name, by: who(), at: Date.now() } }));
-    if ($('wIds') && $('wIds').checked) list.filter(x => x.how === 'name' && x.id).forEach(x => { const e = S.emp[x.id]; write('emp/' + x.id, d => d.update(clean({ mohre: x.uid, iban: e.iban ? null : x.acc, routing: e.routing ? null : x.rout }))); x.how = 'id'; x.notes = x.notes.filter(n => !n.startsWith('ID missing')) });
+    const hand = list.filter(x => x.amt !== Math.max(x.app, 0));
+    write('pay/' + m, d => d.update({ wps: { rows, total: r2(tot), file: name, by: who(), at: Date.now() } }), null, ['wps', 'Saved WPS file ' + name + ' · ' + list.length + ' employees · total ' + money(tot) + (hand.length ? ' · changed by hand: ' + hand.map(x => title(x.nm) + ' ' + whole(Math.max(x.app, 0)) + ' → ' + whole(x.amt)).join(', ') : '')]);
+    if ($('wIds') && $('wIds').checked) list.filter(x => x.how === 'name' && x.id).forEach(x => { const e = S.emp[x.id]; write('emp/' + x.id, d => d.update(clean({ mohre: x.uid, iban: e.iban ? null : x.acc, routing: e.routing ? null : x.rout })), null, ['wps', 'WPS ID copied into the employee record of ' + title(e.name)]); x.how = 'id'; x.notes = x.notes.filter(n => !n.startsWith('ID missing')) });
   }
 
   /* ---------- leave ---------- */
@@ -428,8 +438,8 @@ const PCHR = (() => {
   function editLeave(id) {
     const l = id ? S.leave[id] : { type: 'Annual' };
     dialog({ title: id ? 'Edit leave' : 'Add leave', fields: [['emp', 'Employee', 'select', [['', 'Choose…'], ...emps().map(e => [e.id, title(e.name)])], 1], ['type', 'Leave type', 'select', set0().leaveTypes || ['Annual']], ['start', 'Start date', 'date', null, 1], ['end', 'End date', 'date'], ['back', 'Return to work date', 'date'], ['confirmed', 'Dates confirmed', 'select', ['', 'Yes', 'No']], ['ticket', 'Air ticket given', 'select', ['', 'Yes', 'No']], ['leaveSalary', 'Leave salary paid (AED)', 'number'], ['approvedBy', 'Approved by'], ['notes', 'Notes', 'textarea']], vals: l,
-      save: v => { if (v.end && v.start && v.end < v.start) return 'The end date is before the start date.'; return write('leave/' + (id || newId('l')), d => d.set(clean({ ...v, by: who(), at: Date.now() })), id ? 'Leave saved.' : 'Leave added.') },
-      remove: id ? () => write('leave/' + id, d => d.delete(), 'Leave deleted.') : null });
+      save: v => { if (v.end && v.start && v.end < v.start) return 'The end date is before the start date.'; return write('leave/' + (id || newId('l')), d => d.set(clean({ ...v, by: who(), at: Date.now() })), id ? 'Leave saved.' : 'Leave added.', (id ? 'Edited leave: ' : 'Added leave: ') + title(empName(v.emp)) + ' · ' + (v.type || '') + ' · ' + showD(v.start) + (v.end ? ' – ' + showD(v.end) : '')) },
+      remove: id ? () => write('leave/' + id, d => d.delete(), 'Leave deleted.', 'Deleted leave: ' + title(empName(l.emp)) + ' · ' + (l.type || '') + ' · ' + showD(l.start)) : null });
   }
 
   /* ---------- advances ---------- */
@@ -449,8 +459,8 @@ const PCHR = (() => {
   function editAdv(id) {
     const a = id ? S.adv[id] : { date: todayS(), type: (set0().advTypes || ['Salary Advance'])[0] };
     dialog({ title: id ? 'Edit advance' : 'Add advance, loan or fine', fields: [['date', 'Date given', 'date', null, 1], ['emp', 'Employee', 'select', [['', 'Choose…'], ...emps().map(e => [e.id, title(e.name)])], 1], ['type', 'Type', 'select', set0().advTypes || ['Salary Advance']], ['amount', 'Amount (AED)', 'number', null, 1], ['inst', 'Monthly instalment (AED)', 'number'], ['fromMonth', 'Deduct from month (YYYY-MM)'], ['recBefore', 'Recovered before register (AED)', 'number'], ['notes', 'Notes', 'textarea']], vals: a,
-      save: v => write('adv/' + (id || newId('a')), d => d.set(clean({ ...v, by: who(), at: Date.now() })), id ? 'Saved.' : 'Advance added. Deduct it each month in Payroll → "Advance recovery".'),
-      remove: id ? () => write('adv/' + id, d => d.delete(), 'Deleted.') : null });
+      save: v => write('adv/' + (id || newId('a')), d => d.set(clean({ ...v, by: who(), at: Date.now() })), id ? 'Saved.' : 'Advance added. Deduct it each month in Payroll → "Advance recovery".', (id ? 'Edited ' : 'Added ') + (v.type || 'advance') + ': ' + title(empName(v.emp)) + ' · ' + money(v.amount) + ' AED · ' + showD(v.date)),
+      remove: id ? () => write('adv/' + id, d => d.delete(), 'Deleted.', 'Deleted ' + (a.type || 'advance') + ': ' + title(empName(a.emp)) + ' · ' + money(a.amount) + ' AED') : null });
   }
 
   /* ---------- documents ---------- */
@@ -509,6 +519,32 @@ const PCHR = (() => {
     $('hrBody').querySelectorAll('[data-rep]').forEach(b => b.onclick = () => b.dataset.rep === 'settlement' ? go('gratuity') : pdf(b.dataset.rep, { m: $('rM').value }));
   }
 
+  /* ---------- activity ---------- */
+  const AREA = { emp: 'Employees', pay: 'Payroll', leave: 'Leave', adv: 'Advances', wps: 'WPS', set: 'Settings' };
+  const fA = { q: '', by: '', area: '', all: false };
+  const logs = () => Object.entries(S.set).filter(([id, d]) => id.startsWith('log-') && d && d.log).map(([, d]) => d).sort((a, b) => (b.at || 0) - (a.at || 0));
+  const ymOf = t => { const d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) };
+  function activity() {
+    const all = logs(), ppl = [...new Set(all.map(a => a.by).filter(Boolean))].sort((a, b) => nm(a).localeCompare(nm(b)));
+    head('Activity', 'Who changed what in HR');
+    $('hrBody').innerHTML = `<section class="glass"><div class="hrow"><div class="tools"><input id="acQ" type="search" placeholder="Search employee or change" aria-label="Search activity" value="${esc(fA.q)}">
+      <select id="acBy" aria-label="Changed by"><option value="">Everyone</option>${ppl.map(e => `<option value="${esc(e)}"${e === fA.by ? ' selected' : ''}>${esc(nm(e))}</option>`).join('')}</select>
+      <select id="acAr" aria-label="Area"><option value="">All areas</option>${Object.entries(AREA).map(([k, v]) => `<option value="${k}"${k === fA.area ? ' selected' : ''}>${v}</option>`).join('')}</select>
+      <select id="acM" aria-label="Period"><option value="">This month</option><option value="1"${fA.all ? ' selected' : ''}>All months</option></select></div></div>
+      <div id="acL"></div></section>`;
+    const list = () => {
+      const q = fA.q.toLowerCase(), M = todayS().slice(0, 7), sel = all.filter(a => (fA.all || ymOf(a.at) === M) && (!fA.by || a.by === fA.by) && (!fA.area || a.area === fA.area) && (!q || String(a.text || '').toLowerCase().includes(q))), sh = sel.slice(0, 300);
+      $('acL').innerHTML = `<div class="hscroll"><table class="ht act"><thead><tr><th>When</th><th>Who</th><th>Area</th><th>What changed</th></tr></thead><tbody>
+        ${sh.map(a => `<tr><td>${esc(new Date(a.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td><td>${esc(nm(a.by) || '–')}</td><td><span class="hst o">${esc(AREA[a.area] || a.area || '')}</span></td><td dir="auto">${esc(a.text || '')}</td></tr>`).join('') || `<tr><td colspan="4" class="note">No HR activity ${fA.all ? 'yet' : 'this month'}.</td></tr>`}</tbody></table></div>
+        <p class="note">${sel.length} entr${sel.length === 1 ? 'y' : 'ies'}${sel.length > sh.length ? ' (showing the latest ' + sh.length + ')' : ''}. HR activity is recorded from version 32; changes made before that are not listed.</p>`;
+    };
+    list();
+    $('acQ').oninput = e => { fA.q = e.target.value; list() };
+    $('acBy').onchange = e => { fA.by = e.target.value; list() };
+    $('acAr').onchange = e => { fA.area = e.target.value; list() };
+    $('acM').onchange = e => { fA.all = !!e.target.value; list() };
+  }
+
   /* ---------- settings ---------- */
   function settings() {
     const s = set0(), n = notice(), bks = db ? db.listBackups() : [];
@@ -528,7 +564,7 @@ const PCHR = (() => {
       <div class="members">${bks.map(b => `<div class="mrow"><span>${esc(new Date(b.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}${/before-restore/.test(b.id) ? ' (before restore)' : ''}<small>${b.n.emp || 0} employees · ${b.n.pay || 0} months${b.by ? ' · by ' + esc(nm(b.by)) : ''}</small></span><button type="button" data-hrrs="${esc(b.id)}">Restore</button></div>`).join('') || '<p class="note">No copies yet.</p>'}</div>` : ''}</section></div>`;
     $('sF').onsubmit = e => {
       e.preventDefault(); const f = e.target, lines = k => [...new Set(f.elements[k].value.split('\n').map(x => x.trim()).filter(Boolean))], d = k => Math.max(0, Math.round(num(f.elements[k].value) || 0));
-      write('set/main', x => x.set({ ...s, depts: lines('depts'), leaveTypes: lines('leaveTypes'), advTypes: lines('advTypes'), notice: { passport: d('passport'), eid: d('eid'), wp: d('wp') }, company: f.elements.company.value.trim() }), 'Settings saved.');
+      write('set/main', x => x.set({ ...s, depts: lines('depts'), leaveTypes: lines('leaveTypes'), advTypes: lines('advTypes'), notice: { passport: d('passport'), eid: d('eid'), wp: d('wp') }, company: f.elements.company.value.trim() }), 'Settings saved.', 'Changed HR settings');
     };
     $('sBk').onclick = () => { const blob = new Blob([JSON.stringify(db.exportAll(), null, 1)], { type: 'application/json' }); saveFile(blob, 'homevy-hr-backup-' + todayS() + '.json', 'application/json') };
     $('hrBody').querySelectorAll('[data-hrrs]').forEach(b => b.onclick = async () => {
@@ -545,7 +581,7 @@ const PCHR = (() => {
       try { file = PCDB.parseFile(await f.text(), FMT, COLLS) } catch (e) { msg('That is not the HR data file (' + e.message + ')'); return }
       const c = file.collections, k = x => Object.keys(c[x] || {}).length;
       dialog({ title: 'Load HR data file', sub: `This file has ${k('emp')} employees, ${k('pay')} payroll months, ${k('leave')} leave records and ${k('adv')} advances. Anything already saved with the same ID is replaced by the file's version; nothing else is deleted.`, fields: [], ok: 'Load',
-        save: async () => { try { const n = await db.importAll(file); msg('Loaded ' + n + ' HR items.'); setTimeout(dailyCopy, 300); return true } catch (e) { return 'Load failed: ' + (e.message || e) } } });
+        save: async () => { try { const n = await db.importAll(file); msg('Loaded ' + n + ' HR items.'); log('set', 'Loaded HR data file ' + f.name + ' (' + n + ' items)'); setTimeout(dailyCopy, 300); return true } catch (e) { return 'Load failed: ' + (e.message || e) } } });
     };
     inp.click();
   }
