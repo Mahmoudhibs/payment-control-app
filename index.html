@@ -540,7 +540,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
     <button class="pri ed" id="chAddG" type="button">+ Add cheque group</button></div></div>
   <div class="strip chstrip" id="chStrip"></div>
   <div id="chList"></div>
-  <p class="note">Each group (for example Office Rent or Labor Camp) is also a payee, listed in Payees under "Cheques". A cheque adds its amount as due in the month of its cheque date; when you mark it Cleared it is added as Paid. Cancelled cheques are not counted; bounced cheques stay due.</p>
+  <p class="note">Each group (for example Office Rent or Labor Camp) is also a payee, listed in Payees under "Cheques". A cheque adds its amount as due in the month of its cheque date, and shows on the Overview by its due date; when you mark it Cleared it is added as Paid. Cancelled cheques are not counted; bounced cheques stay due.</p>
  </section>
 </main>
 <section id="hrApp" aria-label="HR"></section>
@@ -861,7 +861,7 @@ const F={
  payee:[['name','Payee','text',1],['group','Group','select'],['desc','Description','text'],['opening','Starting balance (month added)','number'],['priority','Priority / action','text'],['plan','Plan to pay','number']],
  client:[['name','Client / source','text',1],['due','Due date','date'],['expected','Expected amount','number',1]],
  chgroup:[['name','Cheque group (e.g. Office Rent)','text',1],['desc','Description','text']],
- cheque:[['no','Cheque number','text',1],['date','Cheque date','date',1],['amount','Amount','number',1],['bank','Bank','text'],['to','Paid to','text'],['status','Status','select',0,['Pending','Cleared','Bounced','Cancelled']],['cleared','Cleared on (for Cleared)','date'],['note','Note','text']],
+ cheque:[['no','Cheque number','text',1],['date','Cheque date','date',1],['due','Due date (reminder on Overview)','date'],['amount','Amount','number',1],['bank','Bank','text'],['to','Paid to','text'],['status','Status','select',0,['Pending','Cleared','Bounced','Cancelled']],['cleared','Cleared on (for Cleared)','date'],['note','Note','text']],
  settings:[['currency','Currency label','text',1],['groups','Payee groups (one per line)','textarea']],
 };
 const KIND={update:'New charge (update)',paid:'Payment',collected:'Collection received'};
@@ -927,7 +927,7 @@ const chqLabel=c=>'Cheque '+c.no+(c.bank?' · '+c.bank:'')+(c.to?' · to '+c.to:
 async function saveCheque(pid,cid,v){
  const p=S.payees.find(x=>x.id===pid);if(!p)return false;
  const list=[...(p.cheques||[])],i=list.findIndex(x=>x.id===cid),old=i>=0?list[i]:null;
- const st=v.status||'Pending',c={...(old||{}),id:old?old.id:newId(),no:v.no,date:v.date,amount:+v.amount||0,bank:v.bank||'',to:v.to||'',status:st,note:v.note||'',cleared:st==='Cleared'?(v.cleared||today()):'',by:old?.by||who(),at:old?.at||Date.now(),editedBy:old?who():undefined};
+ const st=v.status||'Pending',c={...(old||{}),id:old?old.id:newId(),no:v.no,date:v.date,due:v.due||v.date,amount:+v.amount||0,bank:v.bank||'',to:v.to||'',status:st,note:v.note||'',cleared:st==='Cleared'?(v.cleared||today()):'',by:old?.by||who(),at:old?.at||Date.now(),editedBy:old?who():undefined};
  if(c.editedBy===undefined)delete c.editedBy;
  const mv=(id,body)=>{const ex=S.moves.find(m=>m.id===id);return write('moves/'+id,d=>d.set({...body,ref:pid,chq:c.id,note:chqLabel(c),at:ex?.at||Date.now(),by:ex?.by||who()}))};
  if(st!=='Cancelled'){c.dueMove=c.dueMove||newId();if(!await mv(c.dueMove,{kind:'update',amount:c.amount,date:c.date}))return false}
@@ -955,18 +955,18 @@ function renderCheques(){
  const t=today(),M=thisMonth(),q=$('chQ').value.trim().toLowerCase(),fs=$('chS').value,ed=canEdit();
  const gs=S.payees.filter(p=>p.chq||(p.cheques||[]).length).sort((a,b)=>String(a.name).localeCompare(b.name));
  const all=gs.flatMap(p=>(p.cheques||[]).map(c=>({...c,pid:p.id})));
- const sum=a=>a.reduce((x,c)=>x+(+c.amount||0),0),pend=all.filter(c=>c.status==='Pending'),over=pend.filter(c=>c.date<t),thisM=pend.filter(c=>String(c.date).slice(0,7)===M),clr=all.filter(c=>c.status==='Cleared'&&String(c.cleared).slice(0,7)===M);
- $('chStrip').innerHTML=[['Pending',sum(pend),pend.length+' cheque'+(pend.length===1?'':'s')],['Due this month',sum(thisM),thisM.length+' not cleared yet'],['Past date, not cleared',sum(over),over.length?over.length+' to check':'none'],['Cleared this month',sum(clr),clr.length+' cheque'+(clr.length===1?'':'s')]].map(([l,v,n])=>`<div class="sc"><div class="sh"><span>${esc(l)}</span></div><b>${esc(fmt(v))}<em>${esc(cur())}</em></b><small>${esc(n)}</small></div>`).join('');
+ const sum=a=>a.reduce((x,c)=>x+(+c.amount||0),0),pend=all.filter(c=>c.status==='Pending'),over=pend.filter(c=>cDue(c)<t),thisM=pend.filter(c=>String(cDue(c)).slice(0,7)===M),clr=all.filter(c=>c.status==='Cleared'&&String(c.cleared).slice(0,7)===M);
+ $('chStrip').innerHTML=[['Pending',sum(pend),pend.length+' cheque'+(pend.length===1?'':'s')],['Due this month',sum(thisM),thisM.length+' not cleared yet'],['Past due, not cleared',sum(over),over.length?over.length+' to check':'none'],['Cleared this month',sum(clr),clr.length+' cheque'+(clr.length===1?'':'s')]].map(([l,v,n])=>`<div class="sc"><div class="sh"><span>${esc(l)}</span></div><b>${esc(fmt(v))}<em>${esc(cur())}</em></b><small>${esc(n)}</small></div>`).join('');
  const match=c=>(!fs||c.status===fs)&&(!q||[c.no,c.bank,c.to,c.note,showDate(c.date)].join(' ').toLowerCase().includes(q));
  const stc={Pending:'l',Cleared:'a',Bounced:'x',Cancelled:'o'};
  box.innerHTML=gs.length?gs.map(p=>{
-  const cs=(p.cheques||[]).filter(match).sort((a,b)=>String(a.date).localeCompare(String(b.date))),allc=p.cheques||[],pd=allc.filter(c=>c.status==='Pending'),nx=pd.sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0],on=openCh.has(p.id)||!!q||!!fs;
+  const cs=(p.cheques||[]).filter(match).sort((a,b)=>String(a.date).localeCompare(String(b.date))),allc=p.cheques||[],pd=allc.filter(c=>c.status==='Pending'),nx=pd.sort((a,b)=>String(cDue(a)).localeCompare(String(cDue(b))))[0],on=openCh.has(p.id)||!!q||!!fs;
   if((q||fs)&&!cs.length)return '';
-  return `<div class="chg${on?' on':''}"><button class="chh" type="button" data-chtog="${esc(p.id)}" aria-expanded="${on}"><span><b>${esc(p.name||'(no name)')}</b><small>${allc.length} cheque${allc.length===1?'':'s'} · pending ${esc(fmt(sum(pd)))}${nx?' · next '+esc(showDate(nx.date))+(nx.date<t?' (past date)':''):''}</small></span><i aria-hidden="true">${on?'–':'+'}</i></button>
-   ${on?`<div class="chb"><div class="hscroll"><table class="ht"><thead><tr><th>Cheque no.</th><th>Date</th><th class="n">Amount</th><th>Bank</th><th>Paid to</th><th>Status</th><th>Note</th><th></th></tr></thead><tbody>
-    ${cs.map(c=>`<tr><td><b>${esc(c.no)}</b></td><td>${esc(showDate(c.date))}${c.status==='Pending'&&c.date<t?'<small class="chlate">past date</small>':''}</td><td class="n">${esc(fmt(c.amount))}</td><td>${esc(c.bank||'–')}</td><td>${esc(c.to||'–')}</td><td><span class="hst ${stc[c.status]||'o'}">${esc(c.status)}</span>${c.status==='Cleared'&&c.cleared?'<small>'+esc(showDate(c.cleared))+'</small>':''}</td><td dir="auto">${esc(c.note||'')}</td>
-     <td class="n">${ed?`${c.status==='Pending'?`<button class="sm pri" type="button" data-chclr="${esc(p.id)}|${esc(c.id)}">Mark cleared</button> `:''}<button class="sm" type="button" data-chedit="${esc(p.id)}|${esc(c.id)}">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No cheques yet.</td></tr>'}
-    <tr class="tot"><td colspan="2">Total · ${allc.length}</td><td class="n">${esc(fmt(sum(allc.filter(c=>c.status!=='Cancelled'))))}</td><td colspan="5"><small>not counting cancelled</small></td></tr></tbody></table></div>
+  return `<div class="chg${on?' on':''}"><button class="chh" type="button" data-chtog="${esc(p.id)}" aria-expanded="${on}"><span><b>${esc(p.name||'(no name)')}</b><small>${allc.length} cheque${allc.length===1?'':'s'} · pending ${esc(fmt(sum(pd)))}${nx?' · next due '+esc(showDate(cDue(nx)))+(cDue(nx)<t?' (past due)':''):''}</small></span><i aria-hidden="true">${on?'–':'+'}</i></button>
+   ${on?`<div class="chb"><div class="hscroll"><table class="ht"><thead><tr><th>Cheque no.</th><th>Cheque date</th><th>Due date</th><th class="n">Amount</th><th>Bank</th><th>Paid to</th><th>Status</th><th>Note</th><th></th></tr></thead><tbody>
+    ${cs.map(c=>`<tr><td><b>${esc(c.no)}</b></td><td>${esc(showDate(c.date))}</td><td>${esc(showDate(cDue(c)))}${c.status==='Pending'&&cDue(c)<t?'<small class="chlate">past due</small>':''}</td><td class="n">${esc(fmt(c.amount))}</td><td>${esc(c.bank||'–')}</td><td>${esc(c.to||'–')}</td><td><span class="hst ${stc[c.status]||'o'}">${esc(c.status)}</span>${c.status==='Cleared'&&c.cleared?'<small>'+esc(showDate(c.cleared))+'</small>':''}</td><td dir="auto">${esc(c.note||'')}</td>
+     <td class="n">${ed?`${c.status==='Pending'?`<button class="sm pri" type="button" data-chclr="${esc(p.id)}|${esc(c.id)}">Mark cleared</button> `:''}<button class="sm" type="button" data-chedit="${esc(p.id)}|${esc(c.id)}">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="9" class="note">No cheques yet.</td></tr>'}
+    <tr class="tot"><td colspan="3">Total · ${allc.length}</td><td class="n">${esc(fmt(sum(allc.filter(c=>c.status!=='Cancelled'))))}</td><td colspan="5"><small>not counting cancelled</small></td></tr></tbody></table></div>
     ${ed?`<div class="tools"><button class="pri sm" type="button" data-chadd="${esc(p.id)}">+ Add cheque</button><button class="sm" type="button" data-chgedit="${esc(p.id)}">Rename group</button><button class="sm" type="button" data-open="${esc(p.id)}">Payee history</button></div>`:''}</div>`:''}</div>`}).join('')||'<p class="note">No cheques match.</p>':'<p class="note">No cheque groups yet. Add one, for example Office Rent or Labor Camp.</p>';
 }
 $('chQ').addEventListener('input',renderCheques);$('chS').addEventListener('change',renderCheques);
@@ -1006,15 +1006,18 @@ function planInfo(p){
  const t=today(),wk=addDays(t,7),open=(p.plans||[]).filter(x=>!x.done).sort((a,b)=>String(a.due).localeCompare(String(b.due)));
  return{open,over:open.filter(x=>x.due&&x.due<t),week:open.filter(x=>x.due&&x.due>=t&&x.due<=wk),later:open.filter(x=>!x.due||x.due>wk)};
 }
+const cDue=c=>c.due||c.date;
+function chqDue(){const out=[];for(const p of S.payees)for(const c of (p.cheques||[]))if(c.status==='Pending'||c.status==='Bounced')out.push({id:c.id,pid:p.id,pname:p.name||'(no name)',due:cDue(c),amount:c.amount,note:'Cheque '+c.no+(c.bank?' · '+c.bank:'')+(c.status==='Bounced'?' · BOUNCED':'')+(c.note?' · '+c.note:''),chq:1});return out}
+function allDue(){return [...allPlans(),...chqDue()].sort((a,b)=>String(a.due).localeCompare(String(b.due)))}
 function allPlans(){const out=[];for(const p of S.payees)for(const x of (p.plans||[]))if(!x.done)out.push({...x,pid:p.id,pname:p.name||'(no name)'});return out.sort((a,b)=>String(a.due).localeCompare(String(b.due)))}
 const dueTxt=d=>{if(!d)return 'no date';const t=today();if(d===t)return 'today';if(d===addDays(t,1))return 'tomorrow';if(d<t){const n=Math.round((new Date(t)-new Date(d))/864e5);return n+' day'+(n>1?'s':'')+' late'}const n=Math.round((new Date(d)-new Date(t))/864e5);return 'in '+n+' day'+(n>1?'s':'')};
 function renderPlans(){
- const box=$('plansBox');if(!box)return;const all=allPlans(),t=today(),wk=addDays(t,7);
+ const box=$('plansBox');if(!box)return;const all=allDue(),t=today(),wk=addDays(t,7);
  const over=all.filter(x=>x.due&&x.due<t),week=all.filter(x=>x.due&&x.due>=t&&x.due<=wk),later=all.filter(x=>!x.due||x.due>wk);
  const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
- const item=(x,cls)=>`<div class="pl ${cls}"><div><button class="name" type="button" data-open="${esc(x.pid)}">${esc(x.pname)}</button><small>${esc(showDate(x.due))} · ${esc(dueTxt(x.due))}${x.note?' · '+esc(x.note):''}</small></div><b class="num">${esc(fmt(x.amount))}</b><button class="sm pri ed" type="button" data-pdone="${esc(x.pid)}|${esc(x.id)}">Mark paid</button></div>`;
- if(!all.length){box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments</h2></div><p class="note">No planned payments yet. Open a payee (tap its name in Payees) and add the payments you plan to make, with a due date.</p>`;return}
- box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments</h2><div class="plsum"><span class="over">Overdue <b>${esc(fmt(sum(over)))}</b></span><span class="soon">Next 7 days <b>${esc(fmt(sum(week)))}</b></span><span>Later <b>${esc(fmt(sum(later)))}</b></span></div></div>`+
+ const item=(x,cls)=>`<div class="pl ${cls}"><div><button class="name" type="button" data-open="${esc(x.pid)}">${esc(x.pname)}</button><small>${esc(showDate(x.due))} · ${esc(dueTxt(x.due))}${x.note?' · '+esc(x.note):''}</small></div><b class="num">${esc(fmt(x.amount))}</b>${x.chq?`<button class="sm pri ed" type="button" data-chclr="${esc(x.pid)}|${esc(x.id)}">Mark cleared</button>`:`<button class="sm pri ed" type="button" data-pdone="${esc(x.pid)}|${esc(x.id)}">Mark paid</button>`}</div>`;
+ if(!all.length){box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments &amp; cheques</h2></div><p class="note">No planned payments or pending cheques yet. Open a payee (tap its name in Payees) and add the payments you plan to make, with a due date.</p>`;return}
+ box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments &amp; cheques</h2><div class="plsum"><span class="over">Overdue <b>${esc(fmt(sum(over)))}</b></span><span class="soon">Next 7 days <b>${esc(fmt(sum(week)))}</b></span><span>Later <b>${esc(fmt(sum(later)))}</b></span></div></div>`+
   (over.length?`<p class="plh over">Overdue (${over.length})</p>`+over.map(x=>item(x,'over')).join(''):'')+
   (week.length?`<p class="plh soon">Due in the next 7 days (${week.length})</p>`+week.map(x=>item(x,'soon')).join(''):'')+
   (!over.length&&!week.length?'<p class="note">Nothing is overdue or due in the next 7 days.</p>':'')+
@@ -1077,6 +1080,8 @@ $('hPlanForm').addEventListener('submit',async e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg&&hovId)closeHov()});
 
 /* ---------- monthly report ---------- */
+function chqMonth(M){const end=M+'-31',out=[];for(const p of S.payees)for(const c of (p.cheques||[])){const d=String(c.date||''),open=c.status==='Pending'||c.status==='Bounced';if(d.slice(0,7)===M||String(c.cleared||'').slice(0,7)===M||(open&&d<=end&&d.slice(0,7)<M))out.push({...c,pname:p.name||'(no name)'})}return out.sort((a,b)=>String(a.pname).localeCompare(b.pname)||String(a.date).localeCompare(String(b.date)))}
+const chqSum=cs=>{const s=st=>cs.filter(c=>c.status===st).reduce((a,c)=>a+(+c.amount||0),0);return [['Pending',s('Pending')],['Cleared',s('Cleared')],['Bounced',s('Bounced')],['Cancelled',s('Cancelled')]].filter(x=>x[1]||x[0]==='Pending'||x[0]==='Cleared')};
 function drawReport(){
  const M=curM(),{P,C,t,ct}=calc(M),cu=cur(),net=ct.got-t.paid,short=t.bal-net,after=short-ct.rem;
  const names={};for(const p of S.payees)names[p.id]=p.name;for(const c of S.clients)names[c.id]=c.name||'(no name)';
@@ -1087,13 +1092,14 @@ function drawReport(){
   rows+=`<tr class="g"><td>${esc(g||'No group')}</td><td class="n">${esc(fmt(s.o))}</td><td class="n">${esc(fmt(s.c))}</td><td class="n">${esc(fmt(s.p))}</td><td class="n">${esc(fmt(s.b))}</td></tr>`+gr.map(tr).join('')}
  const ent=S.moves.filter(m=>mOf(m)===M).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.at||0)-(b.at||0));
  const kn=k=>k==='update'?'Update':k==='paid'?'Paid':'Received';
- const pl=allPlans(),td=today(),wk=addDays(td,7),plShow=pl.filter(x=>!x.due||x.due<=addDays(td,31));
+ const pl=allDue(),td=today(),wk=addDays(td,7),plShow=pl.filter(x=>!x.due||x.due<=addDays(td,31));
  const sums=[['Opening (carried)',t.open],['New charges (updates)',t.chg],['Total due',t.open+t.chg],['Paid',t.paid],['Collected from clients',ct.got],['Net cash (collected − paid)',net],['Outstanding to payees',t.bal],['Still to collect',ct.rem],['Shortfall after collections',after]];
  $('repBody').innerHTML=`<header class="rh"><img src="icons/logo-wide.png" alt="Homevy Building Contracting"><div><h1>Payment report</h1><p>${esc(mName(M))}${M===thisMonth()?' (month to date)':''} · amounts in ${esc(cu)}</p></div></header>
  <h2>Summary</h2><div class="rsum">${sums.map(([l,v],i)=>`<div class="${[2,6,8].includes(i)?'k':''}"><span>${esc(l)}</span><b>${esc(fmt(v))}</b></div>`).join('')}</div>
  <h2>Payees${gl.length?' by group':''}</h2><table><thead><tr><th>Payee</th><th class="n">Opening</th><th class="n">Updates</th><th class="n">Paid</th><th class="n">Balance</th></tr></thead><tbody>${rows||'<tr><td colspan="5">No payees.</td></tr>'}</tbody><tfoot><tr><td>Total</td><td class="n">${esc(fmt(t.open))}</td><td class="n">${esc(fmt(t.chg))}</td><td class="n">${esc(fmt(t.paid))}</td><td class="n">${esc(fmt(t.bal))}</td></tr></tfoot></table>${skipped?`<p class="rn">${skipped} payee${skipped>1?'s':''} with nothing this month not listed.</p>`:''}
  <h2>Collections</h2><table><thead><tr><th>Client</th><th>Due</th><th class="n">Expected</th><th class="n">This month</th><th class="n">Collected to date</th><th class="n">Remaining</th></tr></thead><tbody>${C.map(c=>`<tr><td>${esc(c.name||'(no name)')}</td><td>${esc(showDate(c.due))}</td><td class="n">${esc(fmt(c.exp))}</td><td class="n">${esc(fmt(c.got))}</td><td class="n">${esc(fmt(c.toDate))}</td><td class="n b">${esc(fmt(c.rem))}</td></tr>`).join('')||'<tr><td colspan="6">No clients.</td></tr>'}</tbody></table>
- ${plShow.length?`<h2>Planned payments (overdue and next 31 days)</h2><table><thead><tr><th>Due</th><th>Payee</th><th>Note</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${plShow.map(x=>`<tr><td>${esc(showDate(x.due))}</td><td>${esc(x.pname)}</td><td>${esc(x.note||'')}</td><td>${x.due&&x.due<td?'<b class="red">Overdue</b>':x.due<=wk?'This week':'Planned'}</td><td class="n">${esc(fmt(x.amount))}</td></tr>`).join('')}</tbody></table>`:''}
+ ${plShow.length?`<h2>Planned payments &amp; cheques (overdue and next 31 days)</h2><table><thead><tr><th>Due</th><th>Payee</th><th>Note</th><th>Status</th><th class="n">Amount</th></tr></thead><tbody>${plShow.map(x=>`<tr><td>${esc(showDate(x.due))}</td><td>${esc(x.pname)}</td><td>${esc(x.note||'')}</td><td>${x.due&&x.due<td?'<b class="red">Overdue</b>':x.due<=wk?'This week':'Planned'}</td><td class="n">${esc(fmt(x.amount))}</td></tr>`).join('')}</tbody></table>`:''}
+ ${(cq=>cq.length?`<h2>Cheques (${cq.length})</h2><table><thead><tr><th>Group</th><th>Cheque no.</th><th>Cheque date</th><th>Due date</th><th>Bank</th><th>Paid to</th><th>Status</th><th>Note</th><th class="n">Amount</th></tr></thead><tbody>${cq.map(c=>`<tr><td>${esc(c.pname)}</td><td>${esc(c.no)}</td><td>${esc(showDate(c.date))}</td><td>${esc(showDate(cDue(c)))}</td><td>${esc(c.bank||'')}</td><td>${esc(c.to||'')}</td><td>${esc(c.status)}${c.status==='Cleared'&&c.cleared?' '+esc(showDate(c.cleared)):''}</td><td>${esc(c.note||'')}</td><td class="n">${esc(fmt(c.amount))}</td></tr>`).join('')}</tbody><tfoot>${chqSum(cq).map(([l,v])=>`<tr><td colspan="8">${esc(l)}</td><td class="n">${esc(fmt(v))}</td></tr>`).join('')}</tfoot></table>`:'')(chqMonth(M))}
  <h2>All entries of ${esc(mName(M))} (${ent.length})</h2><table><thead><tr><th>Date</th><th>Type</th><th>Name</th><th>Note</th><th>By</th><th class="n">Amount</th></tr></thead><tbody>${ent.map(m=>`<tr><td>${esc(showDate(m.date))}</td><td>${esc(kn(m.kind))}</td><td>${esc(names[m.ref]||'(deleted)')}</td><td>${esc(m.note||'')}</td><td>${esc(nm(m.by))}</td><td class="n">${esc(fmt(m.amount))}</td></tr>`).join('')||'<tr><td colspan="6">No entries.</td></tr>'}</tbody></table>
  <p class="rf">Made ${esc(new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}${who()?' by '+esc(nm(who())):''} · Homevy Control</p>`;
  const txt=`Payment report – ${mName(M)} (${cu})\n\nTotal due: ${fmt(t.open+t.chg)}\nPaid: ${fmt(t.paid)}\nCollected: ${fmt(ct.got)}\nNet cash: ${fmt(net)}\nOutstanding to payees: ${fmt(t.bal)}\nStill to collect: ${fmt(ct.rem)}\nShortfall after collections: ${fmt(after)}`+(pl.filter(x=>x.due&&x.due<td).length?`\nOverdue planned payments: ${fmt(pl.filter(x=>x.due&&x.due<td).reduce((a,x)=>a+(+x.amount||0),0))}`:'');
@@ -1150,10 +1156,14 @@ function buildPdf(){
  if(skipped){y-=5;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100);doc.text(skipped+' payee'+(skipped>1?'s':'')+' with nothing this month not listed.',L,y);doc.setTextColor(0);y+=8}
  head('Collections');
  tbl([['Client'],['Due'],['Expected',1],['This month',1],['Collected to date',1],['Remaining',1]],C.map(c=>[pt(c.name||'(no name)'),showDate(c.due),fmt(c.exp),fmt(c.got),fmt(c.toDate),fmt(c.rem)]).concat(C.length?[]:[['No clients.','','','','','']]));
- const pl=allPlans(),td=today(),wk=addDays(td,7),plShow=pl.filter(x=>!x.due||x.due<=addDays(td,31));
- if(plShow.length){head('Planned payments (overdue and next 31 days)');
+ const pl=allDue(),td=today(),wk=addDays(td,7),plShow=pl.filter(x=>!x.due||x.due<=addDays(td,31));
+ if(plShow.length){head('Planned payments & cheques (overdue and next 31 days)');
   tbl([['Due'],['Payee'],['Note'],['Status'],['Amount',1]],plShow.map(x=>[showDate(x.due),pt(x.pname),pt(x.note||''),x.due&&x.due<td?'Overdue':x.due<=wk?'This week':'Planned',fmt(x.amount)]),
    {didParseCell:d=>{if(d.section==='body'&&d.column.index===3&&d.cell.raw==='Overdue'){d.cell.styles.textColor=[180,35,24];d.cell.styles.fontStyle='bold'}}})}
+ const cq=chqMonth(M);
+ if(cq.length){head('Cheques ('+cq.length+')');const rowsQ=cq.map(c=>[pt(c.pname),pt(c.no),showDate(c.date),showDate(cDue(c)),pt(c.bank||''),pt(c.to||''),c.status+(c.status==='Cleared'&&c.cleared?'\n'+showDate(c.cleared):''),pt(c.note||''),fmt(c.amount)]),sq=chqSum(cq);
+  tbl([['Group'],['Cheque no.'],['Cheque date'],['Due date'],['Bank'],['Paid to'],['Status'],['Note'],['Amount',1]],rowsQ.concat(sq.map(([l,v])=>[l,'','','','','','','',fmt(v)])),{styles:{font:'helvetica',fontSize:7.8,cellPadding:{top:1.4,bottom:1.4,left:1.2,right:1.2},textColor:20,lineColor:[225,225,225],lineWidth:{bottom:.2}},
+   didParseCell:d=>{if(d.section!=='body')return;if(d.row.index>=rowsQ.length){d.cell.styles.fontStyle='bold';if(d.row.index===rowsQ.length){d.cell.styles.lineWidth={top:.6};d.cell.styles.lineColor=[0,0,0]}}else if(d.column.index===6&&/^Bounced/.test(d.cell.raw)){d.cell.styles.textColor=[180,35,24];d.cell.styles.fontStyle='bold'}}})}
  const ent=S.moves.filter(m=>mOf(m)===M).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.at||0)-(b.at||0));
  const kn=k=>k==='update'?'Update':k==='paid'?'Paid':'Received';
  head('All entries of '+mName(M)+' ('+ent.length+')');
