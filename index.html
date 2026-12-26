@@ -356,6 +356,7 @@ textarea{resize:vertical;min-height:120px}
 /* report */
 .rep{display:none;position:fixed;inset:0;z-index:30;overflow:auto;background:#e9e6e1;padding:16px 12px 40px}
 .rep.on{display:block}body.reporting{overflow:hidden}
+.ropts{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;justify-content:center;max-width:820px;margin:0 auto 12px;font-size:14px}.ropts>span{color:var(--mute);font-weight:600}.ro{display:inline-flex;gap:6px;align-items:center;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);cursor:pointer}.ro.all{background:var(--dark);color:#fff;border-color:var(--dark)}.ro{white-space:nowrap;min-height:0;font-weight:500}.ro input[type=checkbox]{accent-color:#f2600c;margin:0;width:16px!important;height:16px!important;min-height:0!important;padding:0!important;flex:none}
 .rbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:820px;margin:0 auto 8px}
 .rmsg{max-width:820px;margin:0 auto 6px;text-align:center;font-size:14px;font-weight:600;min-height:1em}
 @media(pointer:coarse){.nophone{display:none!important}}
@@ -380,7 +381,7 @@ textarea{resize:vertical;min-height:120px}
  html,body.reporting{background:#fff!important;overflow:visible}
  body.reporting::before,body.reporting::after{display:none!important}
  .rpage tfoot{display:table-row-group}
- .rep{position:static;padding:0;background:#fff;overflow:visible}.rbar,.rtip{display:none!important}
+ .rep{position:static;padding:0;background:#fff;overflow:visible}.rbar,.rtip,.ropts{display:none!important}
  .rpage{box-shadow:none;max-width:none;padding:0;border-radius:0}
  .rpage tr,.rsum div{break-inside:avoid}.rpage h2{break-after:avoid}
  @page{size:A4;margin:14mm}
@@ -577,6 +578,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
  <div class="rbar"><button class="pri" id="repPdf" type="button">Save PDF</button><a class="wa" id="repWa" href="#" target="_blank" rel="noopener noreferrer">Send summary on WhatsApp</a><button id="repPrint" type="button" class="nophone">Print</button><button id="repClose" type="button">Close</button></div>
  <p class="rmsg" id="repMsg" role="status"></p>
  <p class="rtip">Tap <b>Save PDF</b>. On a phone or iPad you then choose where it goes: <b>Save to Files</b>, <b>WhatsApp</b>, <b>Mail</b>… On a computer it goes to your Downloads folder.</p>
+ <div class="ropts" id="repOpts" role="group" aria-label="Sections in the report"></div>
  <div id="repBody" class="rpage"></div>
 </div>
 <div class="toast" id="toast"><span id="tText"></span><button class="sm" id="tUndo" type="button">Undo</button></div>
@@ -1082,6 +1084,16 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg&&hovId)closeHov()});
 /* ---------- monthly report ---------- */
 function chqMonth(M){const end=M+'-31',out=[];for(const p of S.payees)for(const c of (p.cheques||[])){const d=String(c.date||''),open=c.status==='Pending'||c.status==='Bounced';if(d.slice(0,7)===M||String(c.cleared||'').slice(0,7)===M||(open&&d<=end&&d.slice(0,7)<M))out.push({...c,pname:p.name||'(no name)'})}return out.sort((a,b)=>String(a.pname).localeCompare(b.pname)||String(a.date).localeCompare(String(b.date)))}
 const chqSum=cs=>{const s=st=>cs.filter(c=>c.status===st).reduce((a,c)=>a+(+c.amount||0),0);return [['Pending',s('Pending')],['Cleared',s('Cleared')],['Bounced',s('Bounced')],['Cancelled',s('Cancelled')]].filter(x=>x[1]||x[0]==='Pending'||x[0]==='Cleared')};
+const RSEC=[['sum','Summary'],['pay','Payees by group'],['col','Collections'],['plan','Planned payments & cheques'],['chq','Cheques'],['ent','All entries']];
+function repSel(){try{const v=JSON.parse(localStorage.getItem('pcRepSec'));if(Array.isArray(v))return v}catch{}return RSEC.map(x=>x[0])}
+const repOn=k=>repSel().includes(k);
+function drawRepOpts(){const sel=repSel(),all=sel.length===RSEC.length;
+ $('repOpts').innerHTML=`<span>Show in the report:</span><label class="ro all"><input type="checkbox" data-rsall${all?' checked':''}> Select all</label>`+RSEC.map(([k,l])=>`<label class="ro"><input type="checkbox" data-rs="${k}"${sel.includes(k)?' checked':''}> ${esc(l)}</label>`).join('');}
+$('repOpts').addEventListener('change',e=>{const x=e.target;let sel=repSel();if(x.hasAttribute('data-rsall'))sel=x.checked?RSEC.map(r=>r[0]):[];else{const k=x.dataset.rs;sel=x.checked?[...new Set([...sel,k])]:sel.filter(v=>v!==k)}
+ sel=RSEC.map(r=>r[0]).filter(k=>sel.includes(k));try{localStorage.setItem('pcRepSec',JSON.stringify(sel))}catch{}drawReport()});
+function repFilter(){let cur=null;const key=t=>/^Summary/.test(t)?'sum':/^Payees/.test(t)?'pay':/^Collections/.test(t)?'col':/^Planned/.test(t)?'plan':/^Cheques/.test(t)?'chq':/^All entries/.test(t)?'ent':null;
+ for(const el of [...$('repBody').children]){if(el.tagName==='H2')cur=key(el.textContent);else if(el.tagName==='HEADER'||el.classList.contains('rf'))cur=null;if(cur)el.hidden=!repOn(cur)}
+ if(!repSel().length)$('repMsg').textContent='Choose at least one section to show in the report.';else if($('repMsg').textContent.startsWith('Choose at least'))$('repMsg').textContent=''}
 function drawReport(){
  const M=curM(),{P,C,t,ct}=calc(M),cu=cur(),net=ct.got-t.paid,short=t.bal-net,after=short-ct.rem;
  const names={};for(const p of S.payees)names[p.id]=p.name;for(const c of S.clients)names[c.id]=c.name||'(no name)';
@@ -1104,6 +1116,7 @@ function drawReport(){
  <p class="rf">Made ${esc(new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}))}${who()?' by '+esc(nm(who())):''} · Homevy Control</p>`;
  const txt=`Payment report – ${mName(M)} (${cu})\n\nTotal due: ${fmt(t.open+t.chg)}\nPaid: ${fmt(t.paid)}\nCollected: ${fmt(ct.got)}\nNet cash: ${fmt(net)}\nOutstanding to payees: ${fmt(t.bal)}\nStill to collect: ${fmt(ct.rem)}\nShortfall after collections: ${fmt(after)}`+(pl.filter(x=>x.due&&x.due<td).length?`\nOverdue planned payments: ${fmt(pl.filter(x=>x.due&&x.due<td).reduce((a,x)=>a+(+x.amount||0),0))}`:'');
  $('repWa').href='https://wa.me/?text='+encodeURIComponent(txt);
+ drawRepOpts();repFilter();
 }
 $('bReport').addEventListener('click',()=>{loadPdfLibs().catch(()=>{});$('repMsg').textContent='';drawReport();document.body.classList.add('reporting');$('rep').classList.add('on');scrollTo(0,0)});
 $('repClose').addEventListener('click',()=>{$('rep').classList.remove('on');document.body.classList.remove('reporting')});
@@ -1130,14 +1143,14 @@ function buildPdf(){
  y+=17;doc.setDrawColor(0);doc.setLineWidth(.9);doc.line(L,y,R,y);y+=6;
  const head=txt=>{if(y>270){doc.addPage();y=16}doc.setFillColor(255,242,0);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(0);const w=doc.getTextWidth(pt(txt))+5;doc.rect(L,y-4.6,w,6.6,'F');doc.text(pt(txt),L+2.5,y);y+=4};
  // summary boxes
- head('Summary');y+=1;
+ if(repOn('sum')){head('Summary');y+=1;
  const sums=[['Opening (carried)',t.open],['New charges (updates)',t.chg],['Total due',t.open+t.chg,1],['Paid',t.paid],['Collected from clients',ct.got],['Net cash (collected - paid)',net],['Outstanding to payees',t.bal,1],['Still to collect',ct.rem],['Shortfall after collections',after,1]];
  const bw=(R-L-6)/3,bh=13;
  sums.forEach(([l,v,k],i)=>{const x=L+(i%3)*(bw+3),yy=y+Math.floor(i/3)*(bh+3);
   if(k){doc.setFillColor(0);doc.rect(x,yy,bw,bh,'F');doc.setTextColor(220)}else{doc.setDrawColor(210);doc.setLineWidth(.3);doc.rect(x,yy,bw,bh);doc.setTextColor(90)}
   doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(pt(l),x+3,yy+4.8);
   doc.setTextColor(k?255:0);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.text(fmt(v),x+3,yy+10.5)});
- y+=3*(bh+3)+6;doc.setTextColor(0);
+ y+=3*(bh+3)+6;doc.setTextColor(0);}
  const tbl=(columns,body,opt={})=>{doc.autoTable({startY:y,margin:{left:L,right:L},head:[columns.map(c=>c[0])],body,theme:'plain',
   styles:{font:'helvetica',fontSize:8.5,cellPadding:{top:1.6,bottom:1.6,left:1.5,right:1.5},textColor:20,lineColor:[225,225,225],lineWidth:{bottom:.2}},
   headStyles:{fontStyle:'bold',textColor:0,lineColor:[0,0,0],lineWidth:{bottom:.6}},
@@ -1150,24 +1163,25 @@ function buildPdf(){
   rows.push({g:1,cells:[g||'No group',fmt(s.o),fmt(s.c),fmt(s.p),fmt(s.b)]});
   for(const p of gr)rows.push({cells:[pt((p.name||'(no name)')+(p.desc?'\n'+p.desc:'')),fmt(p.open),fmt(p.chg),fmt(p.paid),fmt(p.bal)]})}
  rows.push({tot:1,cells:['Total',fmt(t.open),fmt(t.chg),fmt(t.paid),fmt(t.bal)]});
- head('Payees'+(gl.length?' by group':''));
+ if(repOn('pay')){head('Payees'+(gl.length?' by group':''));
  tbl([['Payee'],['Opening',1],['Updates',1],['Paid',1],['Balance',1]],rows.map(r=>r.cells),{columnStyles:{0:{cellWidth:72},1:{halign:'right'},2:{halign:'right'},3:{halign:'right'},4:{halign:'right',fontStyle:'bold'}},
   didParseCell:d=>{if(d.section!=='body')return;const r=rows[d.row.index];if(r.g){d.cell.styles.fillColor=[240,240,240];d.cell.styles.fontStyle='bold'}if(r.tot){d.cell.styles.fontStyle='bold';d.cell.styles.lineWidth={top:.6};d.cell.styles.lineColor=[0,0,0]}}});
- if(skipped){y-=5;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100);doc.text(skipped+' payee'+(skipped>1?'s':'')+' with nothing this month not listed.',L,y);doc.setTextColor(0);y+=8}
- head('Collections');
+ if(skipped){y-=5;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100);doc.text(skipped+' payee'+(skipped>1?'s':'')+' with nothing this month not listed.',L,y);doc.setTextColor(0);y+=8}}
+ if(repOn('col')){head('Collections');
  tbl([['Client'],['Due'],['Expected',1],['This month',1],['Collected to date',1],['Remaining',1]],C.map(c=>[pt(c.name||'(no name)'),showDate(c.due),fmt(c.exp),fmt(c.got),fmt(c.toDate),fmt(c.rem)]).concat(C.length?[]:[['No clients.','','','','','']]));
+ }
  const pl=allDue(),td=today(),wk=addDays(td,7),plShow=pl.filter(x=>!x.due||x.due<=addDays(td,31));
- if(plShow.length){head('Planned payments & cheques (overdue and next 31 days)');
+ if(plShow.length&&repOn('plan')){head('Planned payments & cheques (overdue and next 31 days)');
   tbl([['Due'],['Payee'],['Note'],['Status'],['Amount',1]],plShow.map(x=>[showDate(x.due),pt(x.pname),pt(x.note||''),x.due&&x.due<td?'Overdue':x.due<=wk?'This week':'Planned',fmt(x.amount)]),
    {didParseCell:d=>{if(d.section==='body'&&d.column.index===3&&d.cell.raw==='Overdue'){d.cell.styles.textColor=[180,35,24];d.cell.styles.fontStyle='bold'}}})}
  const cq=chqMonth(M);
- if(cq.length){head('Cheques ('+cq.length+')');const rowsQ=cq.map(c=>[pt(c.pname),pt(c.no),showDate(c.date),showDate(cDue(c)),pt(c.bank||''),pt(c.to||''),c.status+(c.status==='Cleared'&&c.cleared?'\n'+showDate(c.cleared):''),pt(c.note||''),fmt(c.amount)]),sq=chqSum(cq);
+ if(cq.length&&repOn('chq')){head('Cheques ('+cq.length+')');const rowsQ=cq.map(c=>[pt(c.pname),pt(c.no),showDate(c.date),showDate(cDue(c)),pt(c.bank||''),pt(c.to||''),c.status+(c.status==='Cleared'&&c.cleared?'\n'+showDate(c.cleared):''),pt(c.note||''),fmt(c.amount)]),sq=chqSum(cq);
   tbl([['Group'],['Cheque no.'],['Cheque date'],['Due date'],['Bank'],['Paid to'],['Status'],['Note'],['Amount',1]],rowsQ.concat(sq.map(([l,v])=>[l,'','','','','','','',fmt(v)])),{styles:{font:'helvetica',fontSize:7.8,cellPadding:{top:1.4,bottom:1.4,left:1.2,right:1.2},textColor:20,lineColor:[225,225,225],lineWidth:{bottom:.2}},
    didParseCell:d=>{if(d.section!=='body')return;if(d.row.index>=rowsQ.length){d.cell.styles.fontStyle='bold';if(d.row.index===rowsQ.length){d.cell.styles.lineWidth={top:.6};d.cell.styles.lineColor=[0,0,0]}}else if(d.column.index===6&&/^Bounced/.test(d.cell.raw)){d.cell.styles.textColor=[180,35,24];d.cell.styles.fontStyle='bold'}}})}
  const ent=S.moves.filter(m=>mOf(m)===M).sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||(a.at||0)-(b.at||0));
  const kn=k=>k==='update'?'Update':k==='paid'?'Paid':'Received';
- head('All entries of '+mName(M)+' ('+ent.length+')');
- tbl([['Date'],['Type'],['Name'],['Note'],['By'],['Amount',1]],ent.map(m=>[showDate(m.date),kn(m.kind),pt(names[m.ref]||'(deleted)'),pt(m.note||''),pt(nm(m.by)),fmt(m.amount)]).concat(ent.length?[]:[['No entries.','','','','','']]),{columnStyles:{5:{halign:'right'},4:{cellWidth:38}}});
+ if(repOn('ent')){head('All entries of '+mName(M)+' ('+ent.length+')');
+ tbl([['Date'],['Type'],['Name'],['Note'],['By'],['Amount',1]],ent.map(m=>[showDate(m.date),kn(m.kind),pt(names[m.ref]||'(deleted)'),pt(m.note||''),pt(nm(m.by)),fmt(m.amount)]).concat(ent.length?[]:[['No entries.','','','','','']]),{columnStyles:{5:{halign:'right'},4:{cellWidth:38}}});}
  const n=doc.getNumberOfPages(),made='Made '+new Date().toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'})+(who()?' by '+nm(who()):'')+' · Homevy Control';
  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110);doc.text(pt(made),L,290);doc.text('Page '+i+' of '+n,R,290,{align:'right'})}
  const name='Payment report '+mName(M)+'.pdf';
