@@ -420,6 +420,8 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
 @media (max-width:1100px){.ht.pay:not(.wps) td:first-child,.ht.pay:not(.wps) th:first-child{min-width:128px;max-width:140px}.ht.pay:not(.wps) .pin{width:56px}.ht.pay:not(.wps) .pnote{width:92px}.ht.pay:not(.wps) td,.ht.pay:not(.wps) th{padding:4px 2px}}
 .ht td[rowspan]{vertical-align:top;border-bottom:1px solid var(--line)}.ht tr.dsub td{border-top:0}
 .ht.act td:first-child{white-space:nowrap;color:var(--mute)}.ht.act td:last-child{min-width:280px}
+.chq .chstrip{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 16px}@media(max-width:860px){.chq .chstrip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chg{border:1px solid var(--line);border-radius:18px;background:var(--card);margin-bottom:10px;overflow:hidden}.chh{all:unset;box-sizing:border-box;display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;cursor:pointer}.chh b{display:block;font-size:16px}.chh small{color:var(--mute);font-size:13px}.chh i{font-style:normal;font-size:22px;color:var(--acc)}.chb{padding:0 14px 14px}.chb .tools{margin-top:10px}.chlate{color:#c2410c!important;font-weight:600}
 .hst.a{background:#e9f7ee;color:#166534}.hst.l{background:#fff1e6;color:#c2410c}.hst.x{background:var(--acc);color:#fff}.hst.o{background:var(--sand);color:var(--mute)}
 .hrchart{display:flex;align-items:flex-end;gap:6px;height:200px;margin-top:12px}
 .hb{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
@@ -459,7 +461,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
   <div class="tools htools"><button id="bAcct" type="button">Account</button></div>
  </div>
  <div class="navrow">
-  <nav class="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
+  <nav class="tabbar" role="tablist" aria-label="Sections"><button type="button" role="tab" data-go="overview">Overview</button><button type="button" role="tab" data-go="payees">Payees</button><button type="button" role="tab" data-go="cheques">Cheques</button><button type="button" role="tab" data-go="collections">Collections</button><button type="button" role="tab" data-go="activity">Activity</button></nav>
   <div class="rowtools"><button id="bSettings" type="button">Settings</button><button id="bReport" type="button">Report</button><button id="bCopy" type="button">Copy as CSV</button><button class="pri" id="bNew" type="button">+ New entry</button></div>
  </div>
  <div class="top">
@@ -532,6 +534,14 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
     <div class="act" id="act"></div><p class="note" id="actN"></p></section>
   </div>
  </div>
+ <section class="glass chq" data-tab="cheques" aria-labelledby="chH"><div class="hrow"><h2 id="chH">Cheques</h2>
+   <div class="tools"><input id="chQ" type="search" placeholder="Search cheque no., bank, note" aria-label="Search cheques">
+    <select id="chS" aria-label="Status"><option value="">All statuses</option><option>Pending</option><option>Cleared</option><option>Bounced</option><option>Cancelled</option></select>
+    <button class="pri ed" id="chAddG" type="button">+ Add cheque group</button></div></div>
+  <div class="strip chstrip" id="chStrip"></div>
+  <div id="chList"></div>
+  <p class="note">Each group (for example Office Rent or Labor Camp) is also a payee, listed in Payees under "Cheques". A cheque adds its amount as due in the month of its cheque date; when you mark it Cleared it is added as Paid. Cancelled cheques are not counted; bounced cheques stay due.</p>
+ </section>
 </main>
 <section id="hrApp" aria-label="HR"></section>
 <div class="ovl" id="hrDlg"><div class="dlg wide hrdlg" role="dialog" aria-modal="true"></div></div>
@@ -725,7 +735,7 @@ function render(){
  $('act').innerHTML=acts.length?acts.map(m=>`<div><span class="k ${esc(m.kind)}">${esc(m.kind==='update'?'Update':m.kind==='paid'?'Paid':'Received')}</span><span>${esc(names[m.ref]||'(deleted)')}<small>${esc(showDate(m.date))}${m.note?' · '+esc(m.note):''}${m.by?' · by '+esc(nm(m.by)):''}</small></span><b class="num">${esc(fmt(m.amount))}</b></div>`).join(''):'<p class="note">No entries match.</p>';
  $('actN').textContent=actAll?`${actAll} entr${actAll>1?'ies':'y'}${actAll>acts.length?' (showing the latest '+acts.length+')':''} · Paid ${fmt(sums[0])} · Updates ${fmt(sums[1])} · Received ${fmt(sums[2])}. Older entries don’t show who made them.`:'';
  if(dlg&&dlg.hist)drawHist();
- renderPlans();if(hovId)drawHov();if($('rep').classList.contains('on'))drawReport();
+ renderPlans();renderCheques();if(hovId)drawHov();if($('rep').classList.contains('on'))drawReport();
  quickFill(P,C);
 }
 /* ---------- overview (strip, side cards, gauge, daily trend) ---------- */
@@ -850,13 +860,15 @@ const F={
  move:[['amount','Amount','number',1],['date','Date','date'],['note','Note','text']],
  payee:[['name','Payee','text',1],['group','Group','select'],['desc','Description','text'],['opening','Starting balance (month added)','number'],['priority','Priority / action','text'],['plan','Plan to pay','number']],
  client:[['name','Client / source','text',1],['due','Due date','date'],['expected','Expected amount','number',1]],
+ chgroup:[['name','Cheque group (e.g. Office Rent)','text',1],['desc','Description','text']],
+ cheque:[['no','Cheque number','text',1],['date','Cheque date','date',1],['amount','Amount','number',1],['bank','Bank','text'],['to','Paid to','text'],['status','Status','select',0,['Pending','Cleared','Bounced','Cancelled']],['cleared','Cleared on (for Cleared)','date'],['note','Note','text']],
  settings:[['currency','Currency label','text',1],['groups','Payee groups (one per line)','textarea']],
 };
 const KIND={update:'New charge (update)',paid:'Payment',collected:'Collection received'};
 function open(spec){
  dlg=spec;$('dTitle').textContent=spec.title;$('dSub').textContent=spec.sub||'';
  const fields=F[spec.form];
- $('dForm').innerHTML=fields.map(([k,l,t,req])=>t==='select'?`<label>${esc(l)}<select id="f_${k}" name="${k}"><option value="">No group</option>${groups().map(g=>`<option>${esc(g)}</option>`).join('')}</select></label>`:t==='textarea'?`<label>${esc(l)}<textarea id="f_${k}" name="${k}" rows="7"></textarea></label>`:`<label>${esc(l)}${t==='number'?' ('+esc(cur())+')':''}<input id="f_${k}" name="${k}" type="${t==='number'?'text':t}" ${t==='number'?'inputmode="decimal"':''} ${req?'required':''}></label>`).join('')+`<div class="note" id="fErr" role="alert"></div><div class="btns">${spec.del?'<button class="del" type="button" id="fDel">'+esc(spec.del)+'</button>':''}<button type="button" id="fCancel">Cancel</button><button class="pri" type="submit">${esc(spec.ok||'Save')}</button></div>`;
+ $('dForm').innerHTML=fields.map(([k,l,t,req,opts])=>t==='select'?`<label>${esc(l)}<select id="f_${k}" name="${k}">${opts?opts.map(o=>`<option>${esc(o)}</option>`).join(''):'<option value="">No group</option>'+groups().map(g=>`<option>${esc(g)}</option>`).join('')}</select></label>`:t==='textarea'?`<label>${esc(l)}<textarea id="f_${k}" name="${k}" rows="7"></textarea></label>`:`<label>${esc(l)}${t==='number'?' ('+esc(cur())+')':''}<input id="f_${k}" name="${k}" type="${t==='number'?'text':t}" ${t==='number'?'inputmode="decimal"':''} ${req?'required':''}></label>`).join('')+`<div class="note" id="fErr" role="alert"></div><div class="btns">${spec.del?'<button class="del" type="button" id="fDel">'+esc(spec.del)+'</button>':''}<button type="button" id="fCancel">Cancel</button><button class="pri" type="submit">${esc(spec.ok||'Save')}</button></div>`;
  for(const [k,,t] of fields){const v=(spec.vals||{})[k];const el=$('f_'+k);if(t==='select'&&v&&![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v==null?'':String(v)}
  $('ovl').classList.add('on');drawHist();
  setTimeout(()=>$('f_'+fields[0][0])?.focus(),30);
@@ -878,7 +890,7 @@ $('dForm').addEventListener('submit',async e=>{
 $('ovl').addEventListener('click',async e=>{
  const b=e.target.closest('button');if(e.target===$('ovl')||b?.id==='fCancel'){close();return}
  if(b?.id==='fDel'&&dlg?.remove){const spec=dlg;close();await spec.remove();return}
- if(b?.dataset.delm){const m=S.moves.find(x=>x.id===b.dataset.delm);if(!m)return;const {id,...body}=m;if(await write('moves/'+id,d=>d.delete()))toast('Entry deleted.',()=>write('moves/'+id,d=>d.set(body)))}
+ if(b?.dataset.delm){const m=S.moves.find(x=>x.id===b.dataset.delm);if(!m)return;if(m.chq){$('fErr').textContent='This entry comes from a cheque: change or delete the cheque in the Cheques tab.';return}const {id,...body}=m;if(await write('moves/'+id,d=>d.delete()))toast('Entry deleted.',()=>write('moves/'+id,d=>d.set(body)))}
 });
 addEventListener('keydown',e=>{if(e.key==='Escape'&&dlg)close()});
 
@@ -908,6 +920,65 @@ document.addEventListener('click',e=>{
 });
 $('q').addEventListener('input',render);$('sort').addEventListener('change',render);
 for(const id of ['fG','fS','aq','ak','ap','am'])$(id).addEventListener(id==='aq'?'input':'change',render);
+
+/* ---------- cheques (kept on their payee as cheques[]; each makes an Update move, and a Paid move once cleared) ---------- */
+const CHG=()=>groups().find(g=>/cheque/i.test(g))||'Cheques';
+const chqLabel=c=>'Cheque '+c.no+(c.bank?' · '+c.bank:'')+(c.to?' · to '+c.to:'')+(c.note?' · '+c.note:'');
+async function saveCheque(pid,cid,v){
+ const p=S.payees.find(x=>x.id===pid);if(!p)return false;
+ const list=[...(p.cheques||[])],i=list.findIndex(x=>x.id===cid),old=i>=0?list[i]:null;
+ const st=v.status||'Pending',c={...(old||{}),id:old?old.id:newId(),no:v.no,date:v.date,amount:+v.amount||0,bank:v.bank||'',to:v.to||'',status:st,note:v.note||'',cleared:st==='Cleared'?(v.cleared||today()):'',by:old?.by||who(),at:old?.at||Date.now(),editedBy:old?who():undefined};
+ if(c.editedBy===undefined)delete c.editedBy;
+ const mv=(id,body)=>{const ex=S.moves.find(m=>m.id===id);return write('moves/'+id,d=>d.set({...body,ref:pid,chq:c.id,note:chqLabel(c),at:ex?.at||Date.now(),by:ex?.by||who()}))};
+ if(st!=='Cancelled'){c.dueMove=c.dueMove||newId();if(!await mv(c.dueMove,{kind:'update',amount:c.amount,date:c.date}))return false}
+ else if(c.dueMove){if(!await write('moves/'+c.dueMove,d=>d.delete()))return false;delete c.dueMove}
+ if(st==='Cleared'){c.paidMove=c.paidMove||newId();if(!await mv(c.paidMove,{kind:'paid',amount:c.amount,date:c.cleared}))return false}
+ else if(c.paidMove){if(!await write('moves/'+c.paidMove,d=>d.delete()))return false;delete c.paidMove}
+ if(i>=0)list[i]=c;else list.push(c);
+ return write('payees/'+pid,r=>r.update({cheques:list}));
+}
+async function delCheque(pid,cid){
+ const p=S.payees.find(x=>x.id===pid);if(!p)return;const c=(p.cheques||[]).find(x=>x.id===cid);if(!c)return;
+ for(const id of [c.dueMove,c.paidMove])if(id)await write('moves/'+id,d=>d.delete());
+ if(await write('payees/'+pid,r=>r.update({cheques:(p.cheques||[]).filter(x=>x.id!==cid)})))toast('Cheque '+c.no+' deleted.',null);
+}
+function chequeDlg(pid,cid){
+ const p=S.payees.find(x=>x.id===pid),c=cid?(p.cheques||[]).find(x=>x.id===cid):null;
+ open({form:'cheque',title:c?'Cheque '+c.no:'Add cheque',sub:p.name,ok:c?'Save':'Add',vals:c?{...c}:{date:today(),status:'Pending'},del:c?'Delete cheque':null,
+  save:v=>{if(v.status==='Cleared'&&v.cleared&&v.cleared<v.date&&!confirm('The cleared date is before the cheque date. Save anyway?'))return false;return saveCheque(pid,cid,v)},
+  remove:c?()=>delCheque(pid,cid):null});
+}
+const openCh=new Set(JSON.parse(LS0('pcChOpen')||'[]'));
+function LS0(k){try{return localStorage.getItem(k)}catch{return null}}
+function renderCheques(){
+ const box=$('chList');if(!box)return;
+ const t=today(),M=thisMonth(),q=$('chQ').value.trim().toLowerCase(),fs=$('chS').value,ed=canEdit();
+ const gs=S.payees.filter(p=>p.chq||(p.cheques||[]).length).sort((a,b)=>String(a.name).localeCompare(b.name));
+ const all=gs.flatMap(p=>(p.cheques||[]).map(c=>({...c,pid:p.id})));
+ const sum=a=>a.reduce((x,c)=>x+(+c.amount||0),0),pend=all.filter(c=>c.status==='Pending'),over=pend.filter(c=>c.date<t),thisM=pend.filter(c=>String(c.date).slice(0,7)===M),clr=all.filter(c=>c.status==='Cleared'&&String(c.cleared).slice(0,7)===M);
+ $('chStrip').innerHTML=[['Pending',sum(pend),pend.length+' cheque'+(pend.length===1?'':'s')],['Due this month',sum(thisM),thisM.length+' not cleared yet'],['Past date, not cleared',sum(over),over.length?over.length+' to check':'none'],['Cleared this month',sum(clr),clr.length+' cheque'+(clr.length===1?'':'s')]].map(([l,v,n])=>`<div class="sc"><div class="sh"><span>${esc(l)}</span></div><b>${esc(fmt(v))}<em>${esc(cur())}</em></b><small>${esc(n)}</small></div>`).join('');
+ const match=c=>(!fs||c.status===fs)&&(!q||[c.no,c.bank,c.to,c.note,showDate(c.date)].join(' ').toLowerCase().includes(q));
+ const stc={Pending:'l',Cleared:'a',Bounced:'x',Cancelled:'o'};
+ box.innerHTML=gs.length?gs.map(p=>{
+  const cs=(p.cheques||[]).filter(match).sort((a,b)=>String(a.date).localeCompare(String(b.date))),allc=p.cheques||[],pd=allc.filter(c=>c.status==='Pending'),nx=pd.sort((a,b)=>String(a.date).localeCompare(String(b.date)))[0],on=openCh.has(p.id)||!!q||!!fs;
+  if((q||fs)&&!cs.length)return '';
+  return `<div class="chg${on?' on':''}"><button class="chh" type="button" data-chtog="${esc(p.id)}" aria-expanded="${on}"><span><b>${esc(p.name||'(no name)')}</b><small>${allc.length} cheque${allc.length===1?'':'s'} · pending ${esc(fmt(sum(pd)))}${nx?' · next '+esc(showDate(nx.date))+(nx.date<t?' (past date)':''):''}</small></span><i aria-hidden="true">${on?'–':'+'}</i></button>
+   ${on?`<div class="chb"><div class="hscroll"><table class="ht"><thead><tr><th>Cheque no.</th><th>Date</th><th class="n">Amount</th><th>Bank</th><th>Paid to</th><th>Status</th><th>Note</th><th></th></tr></thead><tbody>
+    ${cs.map(c=>`<tr><td><b>${esc(c.no)}</b></td><td>${esc(showDate(c.date))}${c.status==='Pending'&&c.date<t?'<small class="chlate">past date</small>':''}</td><td class="n">${esc(fmt(c.amount))}</td><td>${esc(c.bank||'–')}</td><td>${esc(c.to||'–')}</td><td><span class="hst ${stc[c.status]||'o'}">${esc(c.status)}</span>${c.status==='Cleared'&&c.cleared?'<small>'+esc(showDate(c.cleared))+'</small>':''}</td><td dir="auto">${esc(c.note||'')}</td>
+     <td class="n">${ed?`${c.status==='Pending'?`<button class="sm pri" type="button" data-chclr="${esc(p.id)}|${esc(c.id)}">Mark cleared</button> `:''}<button class="sm" type="button" data-chedit="${esc(p.id)}|${esc(c.id)}">Edit</button>`:''}</td></tr>`).join('')||'<tr><td colspan="8" class="note">No cheques yet.</td></tr>'}
+    <tr class="tot"><td colspan="2">Total · ${allc.length}</td><td class="n">${esc(fmt(sum(allc.filter(c=>c.status!=='Cancelled'))))}</td><td colspan="5"><small>not counting cancelled</small></td></tr></tbody></table></div>
+    ${ed?`<div class="tools"><button class="pri sm" type="button" data-chadd="${esc(p.id)}">+ Add cheque</button><button class="sm" type="button" data-chgedit="${esc(p.id)}">Rename group</button><button class="sm" type="button" data-open="${esc(p.id)}">Payee history</button></div>`:''}</div>`:''}</div>`}).join('')||'<p class="note">No cheques match.</p>':'<p class="note">No cheque groups yet. Add one, for example Office Rent or Labor Camp.</p>';
+}
+$('chQ').addEventListener('input',renderCheques);$('chS').addEventListener('change',renderCheques);
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b||b.closest('#ovl'))return;const d=b.dataset;
+ if(d.chtog){openCh.has(d.chtog)?openCh.delete(d.chtog):openCh.add(d.chtog);try{localStorage.setItem('pcChOpen',JSON.stringify([...openCh]))}catch{}renderCheques()}
+ else if(d.chadd)chequeDlg(d.chadd,null);
+ else if(d.chedit){const [pid,cid]=d.chedit.split('|');chequeDlg(pid,cid)}
+ else if(d.chclr){const [pid,cid]=d.chclr.split('|'),p=S.payees.find(x=>x.id===pid),c=(p?.cheques||[]).find(x=>x.id===cid);if(!c)return;busyB(b,true);if(await saveCheque(pid,cid,{...c,status:'Cleared',cleared:today()}))toast('Cheque '+c.no+' marked cleared and added as paid.',()=>saveCheque(pid,cid,{...c,status:'Pending',cleared:''}));busyB(b,false)}
+ else if(d.chgedit){const p=S.payees.find(x=>x.id===d.chgedit);open({form:'chgroup',title:'Rename cheque group',vals:{name:p.name,desc:p.desc||''},save:v=>write('payees/'+p.id,r=>r.update({name:v.name,desc:v.desc}))})}
+ else if(b.id==='chAddG'){open({form:'chgroup',title:'Add cheque group',sub:'It is also added as a payee under "'+CHG()+'".',ok:'Add',save:v=>{if(S.payees.some(p=>String(p.name).trim().toLowerCase()===v.name.toLowerCase()))return (($('fErr').textContent='A payee with this name already exists.'),false);const id=newId(),order=Math.max(0,...S.payees.map(p=>+p.order||0))+1;openCh.add(id);return write('payees/'+id,r=>r.set({name:v.name,desc:v.desc,group:CHG(),chq:true,opening:0,order,month:curM(),cheques:[],by:who(),at:Date.now()}))}})}
+});
 
 /* ---------- groups ---------- */
 const DEF_GROUPS=['Materials & suppliers','Subcontractors','Labour & salaries','Government & VAT','Petty cash','Cheques & debit','Other'];
@@ -1148,7 +1219,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&thisMonth
 
 /* ---------- layout + tabs ---------- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-const TABS=['overview','payees','collections','activity'];
+const TABS=['overview','payees','cheques','collections','activity'];
 function showTab(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'overview';
  for(const el of document.querySelectorAll('[data-tab]'))el.classList.toggle('show',el.dataset.tab===t);
  for(const b of document.querySelectorAll('[data-go]'))b.setAttribute('aria-selected',String(b.dataset.go===t));
