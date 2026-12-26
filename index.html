@@ -1016,16 +1016,18 @@ function allDue(){return [...allPlans(),...chqDue()].sort((a,b)=>String(a.due).l
 function allPlans(){const out=[];for(const p of S.payees)for(const x of (p.plans||[]))if(!x.done)out.push({...x,pid:p.id,pname:p.name||'(no name)'});return out.sort((a,b)=>String(a.due).localeCompare(String(b.due)))}
 const dueTxt=d=>{if(!d)return 'no date';const t=today();if(d===t)return 'today';if(d===addDays(t,1))return 'tomorrow';if(d<t){const n=Math.round((new Date(t)-new Date(d))/864e5);return n+' day'+(n>1?'s':'')+' late'}const n=Math.round((new Date(d)-new Date(t))/864e5);return 'in '+n+' day'+(n>1?'s':'')};
 function renderPlans(){
- const box=$('plansBox');if(!box)return;const all=allDue(),t=today(),wk=addDays(t,7);
+ const box=$('plansBox');if(!box)return;const t=today(),wk=addDays(t,7),m30=addDays(t,30),every=allDue(),all=every.filter(x=>!x.due||x.due<=m30),beyond=every.length-all.length;
  const over=all.filter(x=>x.due&&x.due<t),week=all.filter(x=>x.due&&x.due>=t&&x.due<=wk),later=all.filter(x=>!x.due||x.due>wk);
  const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
  const item=(x,cls)=>`<div class="pl ${cls}"><div><button class="name" type="button" data-open="${esc(x.pid)}">${esc(x.pname)}</button><small>${esc(showDate(x.due))} · ${esc(dueTxt(x.due))}${x.note?' · '+esc(x.note):''}</small></div><b class="num">${esc(fmt(x.amount))}</b>${x.chq?`<button class="sm pri ed" type="button" data-chclr="${esc(x.pid)}|${esc(x.id)}">Mark cleared</button>`:`<button class="sm pri ed" type="button" data-pdone="${esc(x.pid)}|${esc(x.id)}">Mark paid</button>`}</div>`;
+ if(!all.length&&beyond){box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments &amp; cheques</h2></div><p class="note">Nothing due in the next 30 days. ${beyond} more after ${esc(showDate(m30))} (see the payee or the Cheques tab).</p>`;return}
  if(!all.length){box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments &amp; cheques</h2></div><p class="note">No planned payments or pending cheques yet. Open a payee (tap its name in Payees) and add the payments you plan to make, with a due date.</p>`;return}
- box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments &amp; cheques</h2><div class="plsum"><span class="over">Overdue <b>${esc(fmt(sum(over)))}</b></span><span class="soon">Next 7 days <b>${esc(fmt(sum(week)))}</b></span><span>Later <b>${esc(fmt(sum(later)))}</b></span></div></div>`+
+ box.innerHTML=`<div class="hrow"><h2 id="plH">Planned payments &amp; cheques</h2><div class="plsum"><span class="over">Overdue <b>${esc(fmt(sum(over)))}</b></span><span class="soon">Next 7 days <b>${esc(fmt(sum(week)))}</b></span><span>8–30 days <b>${esc(fmt(sum(later)))}</b></span></div></div>`+
   (over.length?`<p class="plh over">Overdue (${over.length})</p>`+over.map(x=>item(x,'over')).join(''):'')+
   (week.length?`<p class="plh soon">Due in the next 7 days (${week.length})</p>`+week.map(x=>item(x,'soon')).join(''):'')+
   (!over.length&&!week.length?'<p class="note">Nothing is overdue or due in the next 7 days.</p>':'')+
-  (later.length?`<details><summary>Later (${later.length}) · ${esc(cur())} ${esc(fmt(sum(later)))}</summary>${later.map(x=>item(x,'')).join('')}</details>`:'');
+  (later.length?`<details><summary>In 8–30 days (${later.length}) · ${esc(cur())} ${esc(fmt(sum(later)))}</summary>${later.map(x=>item(x,'')).join('')}</details>`:'')+
+  `<p class="note" style="margin-top:8px">Showing the next 30 days${beyond?` · ${beyond} more after ${esc(showDate(m30))} (see the payee or the Cheques tab)`:''}.</p>`;
 }
 async function markPaid(pid,planId){
  const p=S.payees.find(x=>x.id===pid);if(!p)return;const pl=(p.plans||[]).find(x=>x.id===planId);if(!pl||pl.done)return;
