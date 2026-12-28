@@ -28,13 +28,22 @@ const PCTQ = (() => {
 
   const can = () => !!(ctx && ctx.canEdit());
   const me = () => ctx ? ctx.nm(ctx.who()) : '';
-  const people = () => {
-    const n = new Set([me(), ...Object.values((ctx && ctx.names()) || {}).filter(Boolean)]);
-    if (!n.has('Admin')) n.add('Admin');
-    for (const t of Object.values(S.tasks)) if (t.to) n.add(t.to);
-    try { for (const e of Object.values((typeof PCHR !== 'undefined' && PCHR.S && PCHR.S.emp) || {})) if (e && e.name && e.status !== 'Left') n.add(e.name) } catch {}
-    return [...n].filter(Boolean).sort((a, b) => a.localeCompare(b));
-  };
+  let teamEmails = [];
+  const sortU = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y));
+  // App users: the owner (Admin), everyone given a name in Account → Team, and every team member.
+  const users = () => sortU(['Admin', me(), ...Object.values((ctx && ctx.names()) || {}), ...teamEmails.map(e => ctx.nm(e))]);
+  const hrStaff = () => { try { return sortU(Object.values((typeof PCHR !== 'undefined' && PCHR.S && PCHR.S.emp) || {}).filter(e => e && e.name && e.status !== 'Left').map(e => e.name)) } catch { return [] } };
+  const others = () => { const u = new Set([...users(), ...hrStaff()].map(x => x.toLowerCase())); return sortU(Object.values(S.tasks).map(t => t.to).filter(x => x && !u.has(x.toLowerCase()))) };
+  const people = () => sortU([...users(), ...others(), ...hrStaff()]);
+  // The "Assigned to" dropdown: app users, people used before, HR staff, and "Someone else…".
+  function whoPick(name, val, ro) {
+    const og = (l, a) => a.length ? `<optgroup label="${esc(l)}">${a.map(p => `<option${p === val ? ' selected' : ''}>${esc(p)}</option>`).join('')}</optgroup>` : '';
+    const known = people().includes(val) || !val;
+    return `<select name="${name}" data-who ${ro ? 'disabled' : ''}><option value=""${!val ? ' selected' : ''}>Not assigned</option>${og('App users', users())}${og('Others (used before)', others())}${og('HR staff', hrStaff())}${!known ? `<option selected>${esc(val)}</option>` : ''}<option value="__new">+ Someone else…</option></select>
+      <input name="${name}_new" placeholder="Type the person's name" hidden autocomplete="off">`;
+  }
+  const whoVal = (F, name) => F.elements[name].value === '__new' ? F.elements[name + '_new'].value.trim() : F.elements[name].value.trim();
+  document.addEventListener('change', e => { const s = e.target.closest('select[data-who]'); if (!s) return; const i = s.form.elements[s.name + '_new']; i.hidden = s.value !== '__new'; if (!i.hidden) i.focus() });
   const tasks = () => Object.entries(S.tasks).map(([id, t]) => ({ ...t, id }));
   const quotes = () => Object.entries(S.quotes).map(([id, q]) => ({ ...q, id }));
   const isMine = t => String(t.to || '').trim().toLowerCase() === me().toLowerCase();
@@ -152,7 +161,7 @@ const PCTQ = (() => {
     openDlg(`<h2>${t ? esc(t.title) : 'New task'}</h2>${t ? `<div class="note">Added ${esc(showD(new Date(t.at || 0).toISOString().slice(0, 10)))}${t.by ? ' by ' + esc(ctx.nm(t.by)) : ''}${t.status === 'done' && t.doneBy ? ' · done by ' + esc(ctx.nm(t.doneBy)) : ''}</div>` : ''}
       <form id="tqF" class="hrform" novalidate>
       <label class="full">Task<input name="title" value="${esc(t?.title || pre?.title || '')}" required ${ro ? 'disabled' : ''}></label>
-      <label>Assigned to<input name="to" list="tqPeople" value="${esc(t ? t.to || '' : pre?.to ?? me())}" placeholder="Choose or type a name" ${ro ? 'disabled' : ''}><datalist id="tqPeople">${ppl.map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+      <label>Assigned to${whoPick('to', t ? t.to || '' : pre?.to ?? me(), ro)}</label>
       <label>Due date<input name="due" type="date" value="${esc(t?.due || pre?.due || '')}" ${ro ? 'disabled' : ''}></label>
       <label>Priority<select name="pri" ${ro ? 'disabled' : ''}>${PRI.map(p => `<option${p === (t?.pri || 'Medium') ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
       <label>Status<select name="status" ${ro ? 'disabled' : ''}>${TST.map(([k, l]) => `<option value="${k}"${k === (t?.status || 'todo') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -172,7 +181,8 @@ const PCTQ = (() => {
     F.onsubmit = async e => {
       e.preventDefault(); const g = k => F.elements[k].value.trim();
       if (!g('title')) { $('tqErr').textContent = 'Task is required.'; return }
-      const status = g('status'), d = { ...(t || {}), tq: 'task', title: g('title'), to: g('to'), due: g('due'), pri: g('pri'), status, project: g('project'), note: g('note'), checklist: ck.filter(c => c.x.trim()).map(c => ({ x: c.x.trim(), done: !!c.done })) };
+      if (F.elements.to.value === '__new' && !whoVal(F, 'to')) { $('tqErr').textContent = 'Type the name of the person, or choose one from the list.'; return }
+      const status = g('status'), d = { ...(t || {}), tq: 'task', title: g('title'), to: whoVal(F, 'to'), due: g('due'), pri: g('pri'), status, project: g('project'), note: g('note'), checklist: ck.filter(c => c.x.trim()).map(c => ({ x: c.x.trim(), done: !!c.done })) };
       if (status === 'done' && t?.status !== 'done') { d.doneAt = new Date().toISOString(); d.doneBy = ctx.who() } else if (status !== 'done') { delete d.doneAt; delete d.doneBy }
       if (!t) { d.by = ctx.who(); d.at = Date.now(); if (pre?.quote) d.quote = pre.quote } else { d.editedBy = ctx.who(); d.editedAt = Date.now() }
       const changes = t ? [['title', 'task'], ['to', 'assigned to'], ['due', 'due'], ['pri', 'priority'], ['status', 'status'], ['project', 'project']].filter(([k]) => String(t[k] || '') !== String(d[k] || '')).map(([k, l]) => l + ': ' + (k === 'status' ? TSTN[t[k] || 'todo'] : k === 'due' ? showD(t[k]) : t[k] || '–') + ' → ' + (k === 'status' ? TSTN[d[k]] : k === 'due' ? showD(d[k]) : d[k] || '–')) : [];
@@ -279,7 +289,7 @@ const PCTQ = (() => {
       <label>Expected payment date (Collections)<input type="date" name="due" ${q.clientId ? 'disabled' : ''}></label>
       <label class="full wchk"><input type="checkbox" name="task" checked> Add a first task</label>
       <label class="full">Task<input name="title" value="${esc('Start project: ' + (q.project || q.client || ''))}"></label>
-      <label>Assigned to<input name="to" list="tqPeople2" value="${esc(me())}"><datalist id="tqPeople2">${people().map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+      <label>Assigned to${whoPick('to', me(), false)}</label>
       <label>Due date<input type="date" name="tdue" value="${esc(addD(todayS(), 7))}"></label>
       <p class="ferr full" id="tqErr" role="alert"></p><div class="btns full"><button type="button" data-tqclose>Skip</button><button class="pri" type="submit">Do it</button></div></form>`);
     const F = $('tqF');
@@ -291,7 +301,7 @@ const PCTQ = (() => {
         await put(id, { ...S.quotes[id], clientId: cid }, ['Quotes', 'Quote ' + q.no + ' added to Collections']); done.push('added to Collections');
       }
       if (F.elements.task.checked && F.elements.title.value.trim()) {
-        const t = { tq: 'task', title: F.elements.title.value.trim(), to: F.elements.to.value.trim(), due: F.elements.tdue.value, pri: 'Medium', status: 'todo', project: q.project || q.client || '', note: 'From quote ' + q.no, checklist: [], quote: id, by: ctx.who(), at: Date.now() };
+        const t = { tq: 'task', title: F.elements.title.value.trim(), to: whoVal(F, 'to'), due: F.elements.tdue.value, pri: 'Medium', status: 'todo', project: q.project || q.client || '', note: 'From quote ' + q.no, checklist: [], quote: id, by: ctx.who(), at: Date.now() };
         if (await put('task-' + newId(), t, ['Tasks', 'Added task “' + t.title + '” from quote ' + q.no + (t.to ? ' for ' + t.to : '')])) done.push('task added');
       }
       closeDlg(); msg('Quote ' + q.no + ' won' + (done.length ? ': ' + done.join(', ') + '.' : '.'));
@@ -357,6 +367,7 @@ const PCTQ = (() => {
   }
   function init(pdb, c) {
     db = pdb; ctx = c;
+    (async () => { try { const k = PCAuth.conn(); const { data } = await k.sb.from('pc_members').select('email'); teamEmails = (data || []).map(r => r.email).filter(Boolean) } catch {} })();
     const sw = $('modSw'); sw.hidden = false;
     const hrB = sw.querySelector('[data-mod=hr]'); if (hrB) hrB.hidden = PCAuth.hrAccess() === 'none';
     sw.addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) setMode(b.dataset.mod) });
