@@ -394,7 +394,25 @@ textarea{resize:vertical;min-height:120px}
 .modsw{display:flex;gap:2px;padding:4px;border-radius:99px;background:var(--dark)}
 .modsw button{min-height:38px;border:0;background:transparent;color:#fff;border-radius:99px;padding:0 18px;font-size:15px}
 .modsw button[aria-pressed=true]{background:var(--acc);color:#fff}
-#hrApp{display:none}
+#hrApp{display:none}#tqApp{display:none}
+body.tqmode #tqApp{display:block;padding-bottom:60px}
+body.tqmode header .navrow,body.tqmode header .top,body.tqmode main.wrap,body.tqmode #bNew{display:none!important}
+#tqApp section.glass{background:var(--card);margin-bottom:18px}#tqApp h1{margin:0 0 16px}.qact{display:flex;flex-direction:column;gap:4px;align-items:stretch}.qact .sm{white-space:nowrap}
+.hrtabs .tqnew{margin-left:auto;background:var(--dark);color:#fff;border-color:var(--dark);font-weight:600}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}.pill.hi{background:#ffe4d6;color:#c2410c}.pill.md{background:#fff3c4;color:#8a6200}.pill.lo{background:#e8f1ff;color:#1d4ed8}.pill.ok{background:#e9f7ee;color:#166534}.pill.dr{background:#eee;color:#555}.pill.xx{background:#f1eded;color:#7a716a}
+#tqApp .late{color:#c2410c!important;font-weight:700}
+.tcols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}@media(max-width:900px){.tcols{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.tcols{grid-template-columns:1fr}}
+.tcol{background:var(--sand,#f6f3ee);border-radius:18px;padding:10px;min-height:120px;transition:outline .1s}.tcol.over{outline:2px dashed #f2600c}.tcol h3{margin:2px 4px 10px!important;font-size:14px;display:flex;justify-content:space-between}.tcol h3 i{font-style:normal;background:#fff;border-radius:99px;padding:0 9px;color:var(--mute);font-weight:600}
+.tcard{background:#fff;border-radius:14px;padding:11px 12px;margin-bottom:9px;border:1px solid var(--line);cursor:pointer}.tcard:hover{border-color:#f2600c}.tcard.drag{opacity:.5}.tcard.tdone{opacity:.72}.tcard b{display:block;font-size:14.5px;margin-bottom:6px}
+.tm{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--mute);margin-top:3px}.av{width:22px;height:22px;border-radius:50%;background:var(--dark);color:#fff;display:inline-grid;place-items:center;font-size:10px;font-weight:700}
+.tbar{height:5px;background:#eee;border-radius:9px;margin-top:8px}.tbar i{display:block;height:5px;border-radius:9px;background:#f2600c}
+.trow{display:flex;gap:10px;align-items:center}.trow .tcard{flex:1}.tacts{display:flex;flex-direction:column;gap:6px}@media(max-width:560px){.trow{flex-direction:column;align-items:stretch}.tacts{flex-direction:row}}
+.ckrow{display:flex;gap:8px;align-items:center;margin:6px 0}.ckrow input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;accent-color:#f2600c}.ckrow input:not([type]){flex:1}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.chd{font-size:12px;color:var(--mute);font-weight:600;padding:4px}.cday{min-height:92px;background:var(--sand,#f6f3ee);border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:3px}.cday.off{background:none}.cday.today{outline:2px solid #f2600c}.cday>span{font-size:12px;font-weight:600;color:var(--mute)}
+.cit{all:unset;cursor:pointer;font-size:11.5px;line-height:1.25;padding:3px 5px;border-radius:6px;background:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-left:3px solid #8a6200}.cit.hi{border-color:#c2410c}.cit.lo{border-color:#1d4ed8}.cit.clate{background:#ffe4d6;border-color:#c2410c}.cit.cdone{opacity:.55;text-decoration:line-through;border-color:#166534}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px}.qgrid>div>section+section{margin-top:0}@media(max-width:1000px){.qgrid{grid-template-columns:1fr}}
+.funnel div{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:14px}.funnel span{width:90px;color:var(--mute);flex:none}.funnel i{display:block;height:24px;border-radius:7px}.funnel b{font-variant-numeric:tabular-nums}.funnel .fdr{background:#cfc7bf}.funnel .flo{background:#ffb37a}.funnel .fmd{background:#f2600c}.funnel .fok{background:#1c1917}.funnel .fxx{background:#b8b0a8}
+.hrform .wchk{flex-direction:row;align-items:center;gap:8px}.hrform .wchk input{width:20px;height:20px;min-height:0;flex:none;accent-color:#f2600c}
 body.hrmode #hrApp{display:block;padding-bottom:60px}
 body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hrmode #bNew{display:none!important}
 .hrtabs{position:static;margin:0 0 14px;padding:0;background:none;border:0;box-shadow:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
@@ -454,14 +472,14 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
 .navrow #bNew{background:var(--dark);color:#fff;border-color:var(--dark);font-weight:600}
 .nav .htools{margin-inline-start:0}
 @media(max-width:600px){.modsw{order:2}.hd{grid-template-columns:110px minmax(0,1fr) 28px}.hrchart b{display:none}}
-@media print{body.hrmode #hrApp{display:block}}
+@media print{body.hrmode #hrApp{display:block}body.tqmode #tqApp{display:block}}
 </style>
 </head>
 <body class="tabs">
 <header class="wrap">
  <div class="nav">
   <div class="brand"><img src="icons/brand-96.png" alt="" width="40" height="40"><b>Homevy Control</b></div>
-  <div class="modsw" id="modSw" role="group" aria-label="Section" hidden><button type="button" data-mod="pay" aria-pressed="true">Payments</button><button type="button" data-mod="hr" aria-pressed="false">HR</button></div>
+  <div class="modsw" id="modSw" role="group" aria-label="Section" hidden><button type="button" data-mod="pay" aria-pressed="true">Payments</button><button type="button" data-mod="hr" aria-pressed="false">HR</button><button type="button" data-mod="tasks" aria-pressed="false">Tasks</button><button type="button" data-mod="quotes" aria-pressed="false">Quotes</button></div>
   <div class="tools htools"><button id="bAcct" type="button">Account</button></div>
  </div>
  <div class="navrow">
@@ -548,6 +566,8 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
  </section>
 </main>
 <section id="hrApp" aria-label="HR"></section>
+<section id="tqApp" aria-label="Tasks and quotes"></section>
+<div class="ovl" id="tqDlg"><div class="dlg wide hrdlg" role="dialog" aria-modal="true"></div></div>
 <div class="ovl" id="hrDlg"><div class="dlg wide hrdlg" role="dialog" aria-modal="true"></div></div>
 <div class="ovl" id="ovl"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><h2 id="dTitle"></h2><div class="note" id="dSub"></div><form id="dForm" novalidate></form><div class="hist" id="dHist"></div></div></div>
 <div class="ovl" id="hov"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="hT">
@@ -650,6 +670,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
 <script src="db.js"></script>
 <script src="auth.js"></script>
 <script src="hr.js"></script>
+<script src="tq.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1331,6 +1352,7 @@ setLay('tabs');
  setMsg('Signing in…');
  db=await PCAuth.start();
  try{PCHR.init()}catch(e){console.error(e)}
+ try{PCTQ.init(db,{canEdit,who,nm,cur,names:()=>S.settings.names||{},addClient:async c=>{const id=newId(),order=Math.max(0,...S.clients.map(x=>+x.order||0))+1;return (await write('clients/'+id,r=>r.set({name:c.name,due:c.due||'',expected:c.expected,note:c.note,order,month:curM()})))?id:null}})}catch(e){console.error(e)}
  setMsg('Loading your data…');
  sub('payees','p');sub('clients','c');sub('moves','m');
  db.doc('settings/main').onSnapshot(s=>{if(s.exists){S.settings={...S.settings,...s.data()};if(typeof PCAuth!=='undefined')PCAuth.setNames(S.settings.names);render()}},()=>{});

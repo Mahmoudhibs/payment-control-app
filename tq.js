@@ -1,0 +1,390 @@
+// Tasks and Submitted quotes. Kept with the payments data (settings rows named task-…, quote-…, tqlog-…),
+// so they sync, back up and share with the team the same way as payments.
+const PCTQ = (() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const pad = n => String(n).padStart(2, '0');
+  const todayS = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) };
+  const addD = (s, n) => { const [y, m, d] = s.split('-').map(Number), t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()) };
+  const showD = s => s ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) + '/' + String(s).slice(0, 4) : '–';
+  const days = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+  const dueTxt = d => { if (!d) return 'no date'; const t = todayS(), n = days(t, d); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 0 ? (-n) + ' day' + (n < -1 ? 's' : '') + ' late' : 'in ' + n + ' days' };
+  const num = v => { const x = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(x) ? x : NaN };
+  const money = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  let db = null, ctx = null, mode = 'pay', libs = null, logo = null;
+  const S = { tasks: {}, quotes: {}, log: {} };
+  const tabs = { tasks: localStorage.getItem('tq_ttab') || 'board', quotes: localStorage.getItem('tq_qtab') || 'overview' };
+  const f = { tq: '', tp: '', tpr: '', tm: '', qq: '', qs: '', aq: '', aa: '', cal: '' };
+
+  const TST = [['todo', 'To do'], ['doing', 'In progress'], ['wait', 'Waiting'], ['done', 'Done']];
+  const TSTN = Object.fromEntries(TST);
+  const PRI = ['High', 'Medium', 'Low'];
+  const QST = ['Draft', 'Submitted', 'Follow-up', 'Won', 'Lost'];
+  const QOPEN = ['Draft', 'Submitted', 'Follow-up'];
+  const priCls = p => p === 'High' ? 'hi' : p === 'Low' ? 'lo' : 'md';
+  const qCls = s => ({ Draft: 'dr', Submitted: 'lo', 'Follow-up': 'md', Won: 'ok', Lost: 'xx' })[s] || 'dr';
+
+  const can = () => !!(ctx && ctx.canEdit());
+  const me = () => ctx ? ctx.nm(ctx.who()) : '';
+  const people = () => {
+    const n = new Set([me(), ...Object.values((ctx && ctx.names()) || {}).filter(Boolean)]);
+    if (!n.has('Admin')) n.add('Admin');
+    for (const t of Object.values(S.tasks)) if (t.to) n.add(t.to);
+    try { for (const e of Object.values((typeof PCHR !== 'undefined' && PCHR.S && PCHR.S.emp) || {})) if (e && e.name && e.status !== 'Left') n.add(e.name) } catch {}
+    return [...n].filter(Boolean).sort((a, b) => a.localeCompare(b));
+  };
+  const tasks = () => Object.entries(S.tasks).map(([id, t]) => ({ ...t, id }));
+  const quotes = () => Object.entries(S.quotes).map(([id, q]) => ({ ...q, id }));
+  const isMine = t => String(t.to || '').trim().toLowerCase() === me().toLowerCase();
+  const late = t => t.status !== 'done' && t.due && t.due < todayS();
+
+  /* ---------- saving ---------- */
+  async function put(id, data, act) {
+    try {
+      if (data === null) await db.doc('settings/' + id).delete(); else await db.doc('settings/' + id).set(data);
+      if (act) log(act[0], act[1]);
+      return true;
+    } catch (e) { msg(/permission|denied|not allowed/i.test(String(e.code || e.message)) ? 'You can view only: ask the owner for edit access.' : 'Not saved (' + (e.message || e) + '). Check the connection and try again.'); return false }
+  }
+  function log(area, text) { const id = 'tqlog-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); db.doc('settings/' + id).set({ tqlog: 1, area, text, by: ctx.who(), at: Date.now() }).catch(() => {}) }
+  function msg(t) { const m = $('tqMsg'); if (!m) return; m.textContent = t; m.hidden = !t; clearTimeout(msg.t); if (t) msg.t = setTimeout(() => { m.hidden = true }, 8000) }
+
+  /* ---------- page frame ---------- */
+  const TT = { tasks: [['board', 'Board'], ['mine', 'My tasks'], ['list', 'List'], ['cal', 'Calendar'], ['activity', 'Activity']],
+    quotes: [['overview', 'Overview'], ['all', 'All quotes'], ['follow', 'Follow-ups'], ['reports', 'Reports'], ['activity', 'Activity']] };
+  function shell() {
+    const tb = TT[mode];
+    $('tqApp').innerHTML = `<div class="wrap">
+      <nav class="tabbar hrtabs" role="tablist" aria-label="Sections">${tb.map(([k, l]) => `<button type="button" role="tab" data-tqtab="${k}">${l}</button>`).join('')}
+      ${can() ? `<button type="button" class="pri tqnew" id="tqNew">${mode === 'tasks' ? '+ New task' : '+ New quote'}</button>` : ''}</nav>
+      <p class="syncp" id="tqSync" aria-live="polite"></p><h1 id="tqTitle"></h1>
+      <div class="hrmsg" id="tqMsg" role="status" hidden></div><div id="tqBody"></div></div>`;
+  }
+  function draw() {
+    if (mode !== 'tasks' && mode !== 'quotes') return;
+    if (!$('tqBody') || $('tqApp').dataset.m !== mode) { shell(); $('tqApp').dataset.m = mode }
+    const t = tabs[mode];
+    document.querySelectorAll('[data-tqtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tqtab === t));
+    const sy = scrollY;
+    if (mode === 'tasks') ({ board: tBoard, mine: tMine, list: tList, cal: tCal, activity: () => activity('Tasks') }[t] || tBoard)();
+    else ({ overview: qOverview, all: qAll, follow: qFollow, reports: qReports, activity: () => activity('Quotes') }[t] || qOverview)();
+    scrollTo(0, sy);
+  }
+  const strip = items => `<div class="strip hrstrip">${items.map(([l, v, s]) => `<div class="sc"><div class="sh"><span>${esc(l)}</span></div><b>${esc(v)}</b><small>${esc(s || '')}</small></div>`).join('')}</div>`;
+
+  /* ---------- tasks ---------- */
+  function tStats() {
+    const all = tasks(), open = all.filter(t => t.status !== 'done'), t = todayS(), wk = addD(t, 7), m = t.slice(0, 7);
+    const done = all.filter(x => x.status === 'done' && String(x.doneAt || '').slice(0, 7) === m), onTime = done.filter(x => !x.due || String(x.doneAt).slice(0, 10) <= x.due);
+    return { all, open, over: open.filter(late), week: open.filter(x => x.due && x.due >= t && x.due <= wk), done, onTime };
+  }
+  function tFilter(list) {
+    const q = f.tq.toLowerCase();
+    return list.filter(t => (!f.tp || t.to === f.tp) && (!f.tpr || (t.project || '') === f.tpr) && (!q || [t.title, t.note, t.project, t.to].join(' ').toLowerCase().includes(q)));
+  }
+  const projects = () => [...new Set(tasks().map(t => t.project).filter(Boolean))].sort();
+  const tTools = () => `<div class="tools"><input id="tQ" type="search" placeholder="Search tasks" value="${esc(f.tq)}" aria-label="Search tasks">
+    <select id="tP" aria-label="Person"><option value="">All people</option>${people().map(p => `<option${p === f.tp ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
+    <select id="tPr" aria-label="Project"><option value="">All projects</option>${projects().map(p => `<option${p === f.tpr ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></div>`;
+  function wireTTools(again) {
+    const q = $('tQ'); if (!q) return;
+    q.oninput = e => { f.tq = e.target.value; const p = e.target.selectionStart; again(); $('tQ').focus(); $('tQ').setSelectionRange(p, p) };
+    $('tP').onchange = e => { f.tp = e.target.value; again() };
+    $('tPr').onchange = e => { f.tpr = e.target.value; again() };
+  }
+  function card(t) {
+    const ck = t.checklist || [], dn = ck.filter(c => c.done).length;
+    return `<div class="tcard${t.status === 'done' ? ' tdone' : ''}" draggable="${can()}" data-task="${esc(t.id)}"><b>${esc(t.title)}</b>
+      <div class="tm"><span class="pill ${priCls(t.pri)}">${esc(t.pri || 'Medium')}</span>${t.status === 'done' ? `<span class="pill ok">Done ${esc(showD(String(t.doneAt || '').slice(0, 10)).slice(0, 5))}</span>` : t.due ? `<span class="${late(t) ? 'late' : ''}">Due ${esc(showD(t.due).slice(0, 5))}${late(t) ? ' · ' + esc(dueTxt(t.due)) : ''}</span>` : ''}
+      ${t.to ? `<span class="av">${esc(t.to.slice(0, 2))}</span>${esc(t.to)}` : '<span>Not assigned</span>'}</div>
+      ${t.project ? `<div class="tm">${esc(t.project)}</div>` : ''}
+      ${ck.length ? `<div class="tbar"><i style="width:${Math.round(dn / ck.length * 100)}%"></i></div><div class="tm">Checklist ${dn} of ${ck.length}</div>` : ''}</div>`;
+  }
+  function tBoard() {
+    const s = tStats(); $('tqTitle').textContent = 'Tasks';
+    const list = tFilter(s.all), dLimit = addD(todayS(), -30);
+    $('tqBody').innerHTML = strip([['Open tasks', s.open.length, 'across ' + new Set(s.open.map(t => t.to || '–')).size + ' people'], ['Overdue', s.over.length, s.over.length ? 'need action' : 'none'], ['Due in 7 days', s.week.length, 'until ' + showD(addD(todayS(), 7))], ['Done this month', s.done.length, s.done.length ? 'on time ' + Math.round(s.onTime.length / s.done.length * 100) + '%' : '–']]) +
+      `<section class="glass"><div class="hrow"><h2>Board</h2>${tTools()}</div><div class="tcols">${TST.map(([k, l]) => {
+        let cs = list.filter(t => (t.status || 'todo') === k);
+        let more = 0; if (k === 'done') { const all = cs.length; cs = cs.filter(t => String(t.doneAt || '').slice(0, 10) >= dLimit); more = all - cs.length }
+        cs.sort((a, b) => k === 'done' ? String(b.doneAt).localeCompare(String(a.doneAt)) : (PRI.indexOf(a.pri) - PRI.indexOf(b.pri)) || String(a.due || '9').localeCompare(String(b.due || '9')));
+        return `<div class="tcol" data-col="${k}"><h3>${l} <i>${cs.length + more}</i></h3>${cs.map(card).join('') || '<p class="note">Nothing here.</p>'}${more ? `<p class="note">${more} older done task${more > 1 ? 's' : ''}: see List.</p>` : ''}</div>`
+      }).join('')}</div><p class="note">${can() ? 'Tap a task to open it. On a computer you can also drag it to another column.' : 'Tap a task to see it.'}</p></section>`;
+    wireTTools(tBoard);
+  }
+  function tMine() {
+    $('tqTitle').textContent = 'My tasks';
+    const mine = tasks().filter(isMine), open = mine.filter(t => t.status !== 'done'), t = todayS(), wk = addD(t, 7);
+    const over = open.filter(late), week = open.filter(x => !late(x) && x.due && x.due <= wk), later = open.filter(x => !late(x) && (!x.due || x.due > wk));
+    const row = x => `<div class="trow">${card(x)}${can() ? `<div class="tacts"><button class="sm pri" type="button" data-tdone="${esc(x.id)}">✓ Mark done</button>${x.status === 'todo' ? `<button class="sm" type="button" data-tstart="${esc(x.id)}">Start</button>` : ''}</div>` : ''}</div>`;
+    $('tqBody').innerHTML = strip([['My open tasks', open.length, me()], ['Overdue', over.length, over.length ? 'need action' : 'none'], ['Due in 7 days', week.length, ''], ['Done by me this month', mine.filter(x => x.status === 'done' && String(x.doneAt || '').slice(0, 7) === t.slice(0, 7)).length, '']]) +
+      `<section class="glass">${!open.length ? `<p class="note">No open tasks for ${esc(me())}. Tasks show here when they are assigned to the name “${esc(me())}”.</p>` : ''}
+      ${over.length ? `<h3 class="late">Overdue (${over.length})</h3>` + over.map(row).join('') : ''}${week.length ? `<h3>Due in the next 7 days (${week.length})</h3>` + week.map(row).join('') : ''}${later.length ? `<h3>Later (${later.length})</h3>` + later.map(row).join('') : ''}</section>`;
+  }
+  function tList() {
+    $('tqTitle').textContent = 'All tasks';
+    const st = f.tm, list = tFilter(tasks()).filter(t => !st || (st === 'open' ? t.status !== 'done' : st === 'late' ? late(t) : t.status === st))
+      .sort((a, b) => (a.status === 'done') - (b.status === 'done') || String(a.due || '9').localeCompare(String(b.due || '9')));
+    $('tqBody').innerHTML = `<section class="glass"><div class="hrow"><h2>Tasks</h2>${tTools()}<select id="tS" aria-label="Status"><option value="">All statuses</option><option value="open"${st === 'open' ? ' selected' : ''}>Not done</option><option value="late"${st === 'late' ? ' selected' : ''}>Overdue</option>${TST.map(([k, l]) => `<option value="${k}"${st === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="hscroll"><table class="ht"><thead><tr><th>Task</th><th>Assigned to</th><th>Project</th><th>Priority</th><th>Due</th><th>Status</th><th>Checklist</th></tr></thead><tbody>
+      ${list.map(t => { const ck = t.checklist || []; return `<tr><td><button class="lnk" type="button" data-task="${esc(t.id)}">${esc(t.title)}</button>${t.note ? `<small>${esc(t.note)}</small>` : ''}</td><td>${esc(t.to || '–')}</td><td>${esc(t.project || '–')}</td><td><span class="pill ${priCls(t.pri)}">${esc(t.pri || 'Medium')}</span></td><td class="${late(t) ? 'late' : ''}">${esc(showD(t.due))}${late(t) ? '<small>' + esc(dueTxt(t.due)) + '</small>' : ''}</td><td>${esc(TSTN[t.status || 'todo'])}${t.status === 'done' ? '<small>' + esc(showD(String(t.doneAt || '').slice(0, 10))) + '</small>' : ''}</td><td>${ck.length ? ck.filter(c => c.done).length + ' of ' + ck.length : '–'}</td></tr>` }).join('') || '<tr><td colspan="7" class="note">No tasks.</td></tr>'}</tbody></table></div><p class="note">${list.length} shown.</p></section>`;
+    wireTTools(tList); $('tS').onchange = e => { f.tm = e.target.value; tList() };
+  }
+  function tCal() {
+    $('tqTitle').textContent = 'Calendar';
+    const m = f.cal || todayS().slice(0, 7), [y, mo] = m.split('-').map(Number), first = new Date(y, mo - 1, 1), n = new Date(y, mo, 0).getDate(), lead = (first.getDay() + 6) % 7, t = todayS();
+    const list = tFilter(tasks()).filter(x => x.due && x.due.slice(0, 7) === m);
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<div class="cday off"></div>');
+    for (let d = 1; d <= n; d++) { const ds = m + '-' + pad(d), its = list.filter(x => x.due === ds);
+      cells.push(`<div class="cday${ds === t ? ' today' : ''}"><span>${d}</span>${its.map(x => `<button type="button" class="cit ${x.status === 'done' ? 'cdone' : late(x) ? 'clate' : priCls(x.pri)}" data-task="${esc(x.id)}">${esc(x.title)}</button>`).join('')}</div>`) }
+    const mn = first.toLocaleString('en-GB', { month: 'long', year: 'numeric' }), mv = k => { const d = new Date(y, mo - 1 + k, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1) };
+    $('tqBody').innerHTML = `<section class="glass"><div class="hrow"><h2>${esc(mn)}</h2><div class="tools"><button class="sm" type="button" id="cPrev">‹ Previous</button><button class="sm" type="button" id="cNow">This month</button><button class="sm" type="button" id="cNext">Next ›</button></div>${tTools()}</div>
+      <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<div class="chd">${d}</div>`).join('')}${cells.join('')}</div><p class="note">Tasks are shown on their due date. Tasks with no due date are in the List.</p></section>`;
+    $('cPrev').onclick = () => { f.cal = mv(-1); tCal() }; $('cNext').onclick = () => { f.cal = mv(1); tCal() }; $('cNow').onclick = () => { f.cal = ''; tCal() };
+    wireTTools(tCal);
+  }
+  function editTask(id, pre) {
+    const t = id ? S.tasks[id] : null, ro = !can();
+    const ppl = people();
+    openDlg(`<h2>${t ? esc(t.title) : 'New task'}</h2>${t ? `<div class="note">Added ${esc(showD(new Date(t.at || 0).toISOString().slice(0, 10)))}${t.by ? ' by ' + esc(ctx.nm(t.by)) : ''}${t.status === 'done' && t.doneBy ? ' · done by ' + esc(ctx.nm(t.doneBy)) : ''}</div>` : ''}
+      <form id="tqF" class="hrform" novalidate>
+      <label class="full">Task<input name="title" value="${esc(t?.title || pre?.title || '')}" required ${ro ? 'disabled' : ''}></label>
+      <label>Assigned to<input name="to" list="tqPeople" value="${esc(t ? t.to || '' : pre?.to ?? me())}" placeholder="Choose or type a name" ${ro ? 'disabled' : ''}><datalist id="tqPeople">${ppl.map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+      <label>Due date<input name="due" type="date" value="${esc(t?.due || pre?.due || '')}" ${ro ? 'disabled' : ''}></label>
+      <label>Priority<select name="pri" ${ro ? 'disabled' : ''}>${PRI.map(p => `<option${p === (t?.pri || 'Medium') ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
+      <label>Status<select name="status" ${ro ? 'disabled' : ''}>${TST.map(([k, l]) => `<option value="${k}"${k === (t?.status || 'todo') ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="full">Project / site<input name="project" list="tqProj" value="${esc(t?.project || pre?.project || '')}" ${ro ? 'disabled' : ''}><datalist id="tqProj">${projects().map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+      <label class="full">Note<textarea name="note" rows="3" ${ro ? 'disabled' : ''}>${esc(t?.note || pre?.note || '')}</textarea></label>
+      <div class="full"><b class="note">Checklist</b><div id="tqCk"></div>${ro ? '' : '<button class="sm" type="button" id="tqCkAdd">+ Add checklist item</button>'}</div>
+      <p class="ferr full" id="tqErr" role="alert"></p>
+      <div class="btns full">${t && !ro ? '<button type="button" id="tqDel" class="danger">Delete</button>' : ''}<button type="button" data-tqclose>${ro ? 'Close' : 'Cancel'}</button>${ro ? '' : `<button class="pri" type="submit">${t ? 'Save' : 'Add task'}</button>`}</div></form>`);
+    let ck = (t?.checklist || []).map(c => ({ ...c }));
+    const drawCk = () => { $('tqCk').innerHTML = ck.map((c, i) => `<div class="ckrow"><input type="checkbox" data-ck="${i}"${c.done ? ' checked' : ''} ${ro ? 'disabled' : ''} aria-label="Done"><input data-ckt="${i}" value="${esc(c.x)}" ${ro ? 'disabled' : ''} aria-label="Checklist item">${ro ? '' : `<button class="sm" type="button" data-ckdel="${i}" aria-label="Remove">✕</button>`}</div>`).join('') || '<p class="note">No checklist items.</p>' };
+    drawCk();
+    const F = $('tqF');
+    F.addEventListener('input', e => { const i = e.target.dataset.ckt; if (i != null) ck[+i].x = e.target.value });
+    F.addEventListener('change', e => { const i = e.target.dataset.ck; if (i != null) ck[+i].done = e.target.checked });
+    F.addEventListener('click', e => { const d = e.target.closest('[data-ckdel]'); if (d) { ck.splice(+d.dataset.ckdel, 1); drawCk() } if (e.target.id === 'tqCkAdd') { ck.push({ x: '', done: false }); drawCk(); const ins = $('tqCk').querySelectorAll('[data-ckt]'); ins[ins.length - 1].focus() } });
+    if ($('tqDel')) $('tqDel').onclick = async () => { const b = $('tqDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return } if (await put(id, null, ['Tasks', 'Deleted task “' + t.title + '”'])) closeDlg() };
+    F.onsubmit = async e => {
+      e.preventDefault(); const g = k => F.elements[k].value.trim();
+      if (!g('title')) { $('tqErr').textContent = 'Task is required.'; return }
+      const status = g('status'), d = { ...(t || {}), tq: 'task', title: g('title'), to: g('to'), due: g('due'), pri: g('pri'), status, project: g('project'), note: g('note'), checklist: ck.filter(c => c.x.trim()).map(c => ({ x: c.x.trim(), done: !!c.done })) };
+      if (status === 'done' && t?.status !== 'done') { d.doneAt = new Date().toISOString(); d.doneBy = ctx.who() } else if (status !== 'done') { delete d.doneAt; delete d.doneBy }
+      if (!t) { d.by = ctx.who(); d.at = Date.now(); if (pre?.quote) d.quote = pre.quote } else { d.editedBy = ctx.who(); d.editedAt = Date.now() }
+      const changes = t ? [['title', 'task'], ['to', 'assigned to'], ['due', 'due'], ['pri', 'priority'], ['status', 'status'], ['project', 'project']].filter(([k]) => String(t[k] || '') !== String(d[k] || '')).map(([k, l]) => l + ': ' + (k === 'status' ? TSTN[t[k] || 'todo'] : k === 'due' ? showD(t[k]) : t[k] || '–') + ' → ' + (k === 'status' ? TSTN[d[k]] : k === 'due' ? showD(d[k]) : d[k] || '–')) : [];
+      const nid = id || 'task-' + newId();
+      if (await put(nid, d, ['Tasks', t ? 'Changed task “' + d.title + '”' + (changes.length ? ': ' + changes.join(', ') : '') : 'Added task “' + d.title + '”' + (d.to ? ' for ' + d.to : '') + (d.due ? ', due ' + showD(d.due) : '')])) closeDlg();
+    };
+  }
+  async function setStatus(id, status) {
+    const t = S.tasks[id]; if (!t || (t.status || 'todo') === status) return;
+    const d = { ...t, status, editedBy: ctx.who(), editedAt: Date.now() };
+    if (status === 'done') { d.doneAt = new Date().toISOString(); d.doneBy = ctx.who() } else { delete d.doneAt; delete d.doneBy }
+    await put(id, d, ['Tasks', 'Moved task “' + t.title + '”: ' + TSTN[t.status || 'todo'] + ' → ' + TSTN[status]]);
+  }
+
+  /* ---------- quotes ---------- */
+  function qStats() {
+    const all = quotes(), open = all.filter(q => QOPEN.includes(q.status || 'Draft')), y = todayS().slice(0, 4), wk = addD(todayS(), 7);
+    const won = all.filter(q => q.status === 'Won'), lost = all.filter(q => q.status === 'Lost'), wonY = won.filter(q => String(q.decided || '').slice(0, 4) === y);
+    const fol = open.filter(q => q.follow && q.follow <= wk);
+    const sum = a => a.reduce((s, q) => s + (+q.amount || 0), 0);
+    return { all, open, won, lost, wonY, fol, sum };
+  }
+  function qRows(list, actions) {
+    return `<div class="hscroll"><table class="ht"><thead><tr><th>Quote no.</th><th>Client / project</th><th>Submitted</th><th>Valid until</th><th>Status</th><th>Next follow-up</th><th class="n">Amount</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>
+    ${list.map(q => { const t = todayS(), fl = QOPEN.includes(q.status) && q.follow && q.follow < t, exp = QOPEN.includes(q.status) && q.valid && q.valid < t;
+      return `<tr><td><button class="lnk" type="button" data-quote="${esc(q.id)}"><b>${esc(q.no || '–')}</b></button></td><td>${esc(q.client || '–')}${q.project ? `<small>${esc(q.project)}</small>` : ''}</td><td>${esc(showD(q.submitted))}</td><td class="${exp ? 'late' : ''}">${esc(showD(q.valid))}${exp ? '<small>expired</small>' : ''}</td><td><span class="pill ${qCls(q.status)}">${esc(q.status || 'Draft')}</span>${q.decided && !QOPEN.includes(q.status) ? '<small>' + esc(showD(q.decided)) + '</small>' : ''}</td><td class="${fl ? 'late' : ''}">${QOPEN.includes(q.status) ? esc(showD(q.follow)) + (q.follow ? '<small>' + esc(dueTxt(q.follow)) + '</small>' : '') : '–'}</td><td class="n">${esc(money(q.amount))}</td>${actions ? `<td>${can() && QOPEN.includes(q.status) ? `<div class="qact"><button class="sm pri" type="button" data-qwon="${esc(q.id)}">Mark won</button><button class="sm" type="button" data-qlost="${esc(q.id)}">Lost</button></div>` : ''}</td>` : ''}</tr>` }).join('') || `<tr><td colspan="${actions ? 8 : 7}" class="note">No quotes.</td></tr>`}
+    ${list.length ? `<tr class="tot"><td colspan="6">Total · ${list.length}</td><td class="n">${esc(money(list.reduce((s, q) => s + (+q.amount || 0), 0)))}</td>${actions ? '<td></td>' : ''}</tr>` : ''}</tbody></table></div>`;
+  }
+  function qOverview() {
+    const s = qStats(), dec = s.won.length + s.lost.length, cu = ctx.cur();
+    $('tqTitle').textContent = 'Submitted quotes';
+    const open = s.open.sort((a, b) => String(a.follow || '9').localeCompare(String(b.follow || '9')));
+    const cnt = Object.fromEntries(QST.map(k => [k, s.all.filter(q => (q.status || 'Draft') === k).length])), mx = Math.max(1, ...Object.values(cnt));
+    $('tqBody').innerHTML = strip([['Open quotes value', money(s.sum(s.open)), s.open.length + ' quote' + (s.open.length === 1 ? '' : 's') + ' · ' + cu], ['Won this year', money(s.sum(s.wonY)), s.wonY.length + ' quote' + (s.wonY.length === 1 ? '' : 's') + ' · ' + cu], ['Win rate', dec ? Math.round(s.won.length / dec * 100) + '%' : '–', dec ? s.won.length + ' won of ' + dec + ' decided' : 'no decided quotes yet'], ['Follow-ups due', s.fol.length, 'overdue or in the next 7 days']]) +
+      `<div class="qgrid"><section class="glass"><div class="hrow"><h2>Open quotes</h2></div>${qRows(open, true)}</section>
+      <div><section class="glass"><div class="hrow"><h2>Pipeline</h2></div><div class="funnel">${QST.map(k => `<div><span>${k}</span><i class="f${qCls(k)}" style="width:${Math.max(4, cnt[k] / mx * 100)}%"></i><b>${cnt[k]}</b></div>`).join('')}</div></section>
+      <section class="glass"><div class="hrow"><h2>When a quote is won</h2></div><p class="note">Tap <b>Mark won</b>. The app then offers to add the client to <b>Payments › Collections</b> with the quote amount as the expected amount, and to add a first task.</p></section></div></div>`;
+  }
+  function qAll() {
+    $('tqTitle').textContent = 'All quotes';
+    const q = f.qq.toLowerCase(), list = quotes().filter(x => (!f.qs || (x.status || 'Draft') === f.qs) && (!q || [x.no, x.client, x.project, x.note].join(' ').toLowerCase().includes(q))).sort((a, b) => String(b.submitted || b.at || '').localeCompare(String(a.submitted || a.at || '')));
+    $('tqBody').innerHTML = `<section class="glass"><div class="hrow"><h2>Quotes</h2><div class="tools"><input id="qQ" type="search" placeholder="Search client, quote no." value="${esc(f.qq)}" aria-label="Search quotes"><select id="qS" aria-label="Status"><option value="">All statuses</option>${QST.map(k => `<option${k === f.qs ? ' selected' : ''}>${k}</option>`).join('')}</select></div></div>${qRows(list, true)}</section>`;
+    $('qQ').oninput = e => { f.qq = e.target.value; const p = e.target.selectionStart; qAll(); $('qQ').focus(); $('qQ').setSelectionRange(p, p) };
+    $('qS').onchange = e => { f.qs = e.target.value; qAll() };
+  }
+  function qFollow() {
+    $('tqTitle').textContent = 'Follow-ups';
+    const t = todayS(), open = quotes().filter(q => QOPEN.includes(q.status || 'Draft'));
+    const over = open.filter(q => q.follow && q.follow < t), soon = open.filter(q => q.follow && q.follow >= t && q.follow <= addD(t, 7)), none = open.filter(q => !q.follow);
+    const exp = open.filter(q => q.valid && q.valid < t);
+    $('tqBody').innerHTML = `<section class="glass"><h3 class="late">Overdue follow-ups (${over.length})</h3>${qRows(over, true)}<h3>In the next 7 days (${soon.length})</h3>${qRows(soon, true)}
+      ${none.length ? `<h3>Open quotes with no follow-up date (${none.length})</h3>${qRows(none, true)}` : ''}${exp.length ? `<h3 class="late">Open quotes past their valid-until date (${exp.length})</h3>${qRows(exp, true)}` : ''}</section>`;
+  }
+  function qReports() {
+    $('tqTitle').textContent = 'Quote reports';
+    const y = todayS().slice(0, 4);
+    $('tqBody').innerHTML = `<section class="glass"><div class="hrow"><h2>Quotes report (PDF)</h2></div>
+      <div class="tools"><label>From<input id="rF" type="date" value="${y}-01-01"></label><label>To<input id="rT" type="date" value="${todayS()}"></label><label>Status<select id="rS"><option value="">All statuses</option>${QST.map(k => `<option>${k}</option>`).join('')}</select></label><button class="pri" type="button" id="rGo">Save PDF</button></div>
+      <p class="note">Quotes are picked by submitted date (or the date they were added, if there is no submitted date). The PDF has the totals by status and the list.</p><p class="note" id="rMsg"></p></section>`;
+    loadLibs().catch(() => {});
+    $('rGo').onclick = () => qPdf($('rF').value, $('rT').value, $('rS').value);
+  }
+  function editQuote(id) {
+    const q = id ? S.quotes[id] : null, ro = !can();
+    const fl = [['no', 'Quote number', 1], ['client', 'Client', 1], ['project', 'Project'], ['amount', 'Amount (' + ctx.cur() + ')', 1, 'n'], ['submitted', 'Submitted date', 0, 'date'], ['valid', 'Valid until', 0, 'date'], ['follow', 'Next follow-up', 0, 'date']];
+    openDlg(`<h2>${q ? 'Quote ' + esc(q.no) : 'New quote'}</h2>${q ? `<div class="note">Added ${esc(showD(new Date(q.at || 0).toISOString().slice(0, 10)))}${q.by ? ' by ' + esc(ctx.nm(q.by)) : ''}${q.clientId ? ' · added to Collections' : ''}</div>` : ''}
+      <form id="tqF" class="hrform" novalidate>${fl.map(([k, l, , ty]) => `<label${k === 'project' ? ' class="full"' : ''}>${esc(l)}<input name="${k}" type="${ty === 'date' ? 'date' : 'text'}"${ty === 'n' ? ' inputmode="decimal"' : ''} value="${esc(q ? (k === 'amount' ? q[k] ?? '' : q[k] || '') : k === 'submitted' ? todayS() : '')}" ${ro ? 'disabled' : ''}${k === 'client' ? ' list="tqCl"' : ''}></label>`).join('')}
+      <datalist id="tqCl">${[...new Set(quotes().map(x => x.client).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <label>Status<select name="status" ${ro ? 'disabled' : ''}>${QST.map(k => `<option${k === (q?.status || 'Submitted') ? ' selected' : ''}>${k}</option>`).join('')}</select></label>
+      <label class="full">Note<textarea name="note" rows="3" ${ro ? 'disabled' : ''}>${esc(q?.note || '')}</textarea></label>
+      <p class="ferr full" id="tqErr" role="alert"></p>
+      <div class="btns full">${q && !ro ? '<button type="button" id="tqDel" class="danger">Delete</button>' : ''}<button type="button" data-tqclose>${ro ? 'Close' : 'Cancel'}</button>${ro ? '' : `<button class="pri" type="submit">${q ? 'Save' : 'Add quote'}</button>`}</div></form>`);
+    if ($('tqDel')) $('tqDel').onclick = async () => { const b = $('tqDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return } if (await put(id, null, ['Quotes', 'Deleted quote ' + q.no + ' (' + q.client + ')'])) closeDlg() };
+    const F = $('tqF');
+    F.onsubmit = async e => {
+      e.preventDefault(); const g = k => F.elements[k].value.trim(), err = $('tqErr');
+      for (const [k, l, req, ty] of fl) { if (req && !g(k)) { err.textContent = l + ' is required.'; return } if (ty === 'n' && g(k) && isNaN(num(g(k)))) { err.textContent = l + ' must be a number.'; return } }
+      const dup = quotes().find(x => x.id !== id && String(x.no).trim().toLowerCase() === g('no').toLowerCase());
+      if (dup && !confirm('Quote number ' + g('no') + ' is already used (' + dup.client + '). Save anyway?')) return;
+      const d = { ...(q || {}), tq: 'quote', no: g('no'), client: g('client'), project: g('project'), amount: num(g('amount')), submitted: g('submitted'), valid: g('valid'), follow: g('follow'), status: g('status'), note: g('note') };
+      const wasOpen = !q || QOPEN.includes(q.status);
+      if (!QOPEN.includes(d.status) && (wasOpen || q.status !== d.status)) d.decided = todayS(); else if (QOPEN.includes(d.status)) delete d.decided;
+      if (!q) { d.by = ctx.who(); d.at = Date.now() } else { d.editedBy = ctx.who(); d.editedAt = Date.now() }
+      const ch = q ? [['status', 'status'], ['amount', 'amount'], ['follow', 'follow-up'], ['valid', 'valid until'], ['client', 'client'], ['no', 'number']].filter(([k]) => String(q[k] ?? '') !== String(d[k] ?? '')).map(([k, l]) => l + ': ' + (k === 'amount' ? money(q[k]) : /follow|valid/.test(k) ? showD(q[k]) : q[k] || '–') + ' → ' + (k === 'amount' ? money(d[k]) : /follow|valid/.test(k) ? showD(d[k]) : d[k] || '–')) : [];
+      const nid = id || 'quote-' + newId();
+      if (await put(nid, d, ['Quotes', q ? 'Changed quote ' + d.no + (ch.length ? ': ' + ch.join(', ') : '') : 'Added quote ' + d.no + ' for ' + d.client + ', ' + money(d.amount) + ' (' + d.status + ')'])) { closeDlg(); if (d.status === 'Won' && (!q || q.status !== 'Won')) wonNext(nid) }
+    };
+  }
+  async function markQ(id, status) {
+    const q = S.quotes[id]; if (!q) return;
+    const d = { ...q, status, decided: todayS(), editedBy: ctx.who(), editedAt: Date.now() };
+    if (await put(id, d, ['Quotes', 'Quote ' + q.no + ' (' + q.client + ') marked ' + status])) { if (status === 'Won') wonNext(id); else msg('Quote ' + q.no + ' marked lost.') }
+  }
+  function wonNext(id) {
+    const q = S.quotes[id] || {};
+    openDlg(`<h2>Quote ${esc(q.no)} won</h2><div class="note">${esc(q.client)} · ${esc(money(q.amount))} ${esc(ctx.cur())}</div>
+      <form id="tqF" class="hrform" novalidate>
+      <label class="full wchk"><input type="checkbox" name="col" ${q.clientId ? 'disabled' : 'checked'}> ${q.clientId ? 'Already added to Payments › Collections' : 'Add to Payments › Collections as a client, expected amount ' + esc(money(q.amount))}</label>
+      <label>Expected payment date (Collections)<input type="date" name="due" ${q.clientId ? 'disabled' : ''}></label>
+      <label class="full wchk"><input type="checkbox" name="task" checked> Add a first task</label>
+      <label class="full">Task<input name="title" value="${esc('Start project: ' + (q.project || q.client || ''))}"></label>
+      <label>Assigned to<input name="to" list="tqPeople2" value="${esc(me())}"><datalist id="tqPeople2">${people().map(p => `<option value="${esc(p)}">`).join('')}</datalist></label>
+      <label>Due date<input type="date" name="tdue" value="${esc(addD(todayS(), 7))}"></label>
+      <p class="ferr full" id="tqErr" role="alert"></p><div class="btns full"><button type="button" data-tqclose>Skip</button><button class="pri" type="submit">Do it</button></div></form>`);
+    const F = $('tqF');
+    F.onsubmit = async e => {
+      e.preventDefault(); const done = [];
+      if (F.elements.col.checked && !q.clientId) {
+        const cid = await ctx.addClient({ name: q.client + (q.project ? ' – ' + q.project : ''), expected: +q.amount || 0, due: F.elements.due.value, note: 'From quote ' + q.no });
+        if (!cid) { $('tqErr').textContent = 'Could not add to Collections. Check the connection and try again.'; return }
+        await put(id, { ...S.quotes[id], clientId: cid }, ['Quotes', 'Quote ' + q.no + ' added to Collections']); done.push('added to Collections');
+      }
+      if (F.elements.task.checked && F.elements.title.value.trim()) {
+        const t = { tq: 'task', title: F.elements.title.value.trim(), to: F.elements.to.value.trim(), due: F.elements.tdue.value, pri: 'Medium', status: 'todo', project: q.project || q.client || '', note: 'From quote ' + q.no, checklist: [], quote: id, by: ctx.who(), at: Date.now() };
+        if (await put('task-' + newId(), t, ['Tasks', 'Added task “' + t.title + '” from quote ' + q.no + (t.to ? ' for ' + t.to : '')])) done.push('task added');
+      }
+      closeDlg(); msg('Quote ' + q.no + ' won' + (done.length ? ': ' + done.join(', ') + '.' : '.'));
+    };
+  }
+  async function qPdf(from, to, st) {
+    const m = $('rMsg');
+    try {
+      if (!(window.jspdf && window.jspdf.jsPDF.API.autoTable)) { m.textContent = 'Preparing the PDF…'; await loadLibs(); m.textContent = 'Ready: tap Save PDF again.'; return }
+      const list = quotes().filter(q => { const d = q.submitted || new Date(q.at || 0).toISOString().slice(0, 10); return (!from || d >= from) && (!to || d <= to) && (!st || (q.status || 'Draft') === st) }).sort((a, b) => String(a.submitted || '').localeCompare(String(b.submitted || '')));
+      const { jsPDF } = window.jspdf, d = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' }), W = 297;
+      if (logo) { try { d.addImage(logo, 'PNG', 14, 12, 60, 60 * 240 / 1264) } catch {} }
+      d.setFont('helvetica', 'bold'); d.setFontSize(17); d.text('Quotes report', W - 14, 18, { align: 'right' });
+      d.setFont('helvetica', 'normal'); d.setFontSize(10); d.text(pt(showD(from) + ' to ' + showD(to) + (st ? ' · ' + st : '') + ' · amounts in ' + ctx.cur()), W - 14, 24, { align: 'right' });
+      d.setLineWidth(.8); d.line(14, 29, W - 14, 29);
+      const sums = QST.map(k => { const a = list.filter(q => (q.status || 'Draft') === k); return [k, String(a.length), money(a.reduce((s, q) => s + (+q.amount || 0), 0))] });
+      d.autoTable({ startY: 34, margin: { left: 14, right: W - 120 }, head: [['Status', 'Quotes', 'Amount']], body: sums.concat([['Total', String(list.length), money(list.reduce((s, q) => s + (+q.amount || 0), 0))]]), theme: 'plain', styles: { fontSize: 9, cellPadding: 1.6 }, headStyles: { fontStyle: 'bold', lineWidth: { bottom: .5 }, lineColor: 0 }, columnStyles: { 1: { halign: 'right' }, 2: { halign: 'right' } }, didParseCell: c => { if (c.section === 'body' && c.row.index === sums.length) c.cell.styles.fontStyle = 'bold' } });
+      d.autoTable({ startY: d.lastAutoTable.finalY + 8, margin: { left: 14, right: 14 }, head: [['Quote no.', 'Client', 'Project', 'Submitted', 'Valid until', 'Status', 'Follow-up', 'Note', 'Amount']], body: list.map(q => [pt(q.no), pt(q.client), pt(q.project || ''), showD(q.submitted), showD(q.valid), pt(q.status || 'Draft') + (q.decided && !QOPEN.includes(q.status) ? ' ' + showD(q.decided) : ''), QOPEN.includes(q.status) ? showD(q.follow) : '', pt(q.note || ''), money(q.amount)]).concat(list.length ? [] : [['No quotes in this period.', '', '', '', '', '', '', '', '']]), theme: 'plain', styles: { fontSize: 8.5, cellPadding: 1.5, lineColor: [225, 225, 225], lineWidth: { bottom: .2 } }, headStyles: { fontStyle: 'bold', lineWidth: { bottom: .5 }, lineColor: 0 }, columnStyles: { 8: { halign: 'right' } } });
+      const n = d.getNumberOfPages(), made = 'Made ' + new Date().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) + ' by ' + me() + ' · Homevy Control';
+      for (let i = 1; i <= n; i++) { d.setPage(i); d.setFontSize(7.5); d.setTextColor(110); d.text(pt(made), 14, 203); d.text('Page ' + i + ' of ' + n, W - 14, 203, { align: 'right' }) }
+      await saveFile(d.output('blob'), 'Quotes report ' + showD(from).replace(/\//g, '-') + ' to ' + showD(to).replace(/\//g, '-') + '.pdf');
+
+    } catch (e) { m.textContent = 'Could not make the PDF (' + (e.message || e) + ').' }
+  }
+  async function saveFile(blob, name) {
+    const file = new File([blob], name, { type: 'application/pdf' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); $('rMsg').textContent = 'Done.'; return } catch (e) { if (e && e.name === 'AbortError') return }
+    }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+    $('rMsg').textContent = 'Saved as "' + name + '" in your Downloads.';
+  }
+  function loadLibs() {
+    if (!libs) { const add = src => new Promise((res, rej) => { if ([...document.scripts].some(s => s.src.endsWith(src))) return res(); const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(sc) });
+      libs = (window.jspdf ? Promise.resolve() : add('vendor/jspdf.umd.min.js')).then(() => window.jspdf.jsPDF.API.autoTable ? null : add('vendor/jspdf.plugin.autotable.min.js')).catch(e => { libs = null; throw e }) }
+    if (!logo) fetch('icons/logo-wide.png').then(r => r.blob()).then(b => new Promise(r => { const fr = new FileReader(); fr.onload = () => { logo = fr.result; r() }; fr.readAsDataURL(b) })).catch(() => {});
+    return libs;
+  }
+  const pt = s => String(s ?? '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[^\x00-\xff\u2013\u2014\u2022]/g, '').replace(/\s+/g, ' ').trim();
+
+  /* ---------- activity ---------- */
+  function activity(area) {
+    $('tqTitle').textContent = area + ' activity';
+    const q = f.aq.toLowerCase(), list = Object.values(S.log).filter(l => l.area === area && (!f.aa || l.by === f.aa) && (!q || String(l.text).toLowerCase().includes(q))).sort((a, b) => b.at - a.at);
+    const by = [...new Set(Object.values(S.log).filter(l => l.area === area).map(l => l.by))];
+    $('tqBody').innerHTML = `<section class="glass"><div class="hrow"><h2>Who did what</h2><div class="tools"><input id="aQ" type="search" placeholder="Search" value="${esc(f.aq)}" aria-label="Search activity"><select id="aA" aria-label="Person"><option value="">Everyone</option>${by.map(b => `<option value="${esc(b)}"${b === f.aa ? ' selected' : ''}>${esc(ctx.nm(b))}</option>`).join('')}</select></div></div>
+      <div class="hscroll"><table class="ht act"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${list.slice(0, 300).map(l => `<tr><td>${esc(new Date(l.at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }))}</td><td>${esc(ctx.nm(l.by))}</td><td dir="auto">${esc(l.text)}</td></tr>`).join('') || '<tr><td colspan="3" class="note">Nothing yet.</td></tr>'}</tbody></table></div><p class="note">${list.length > 300 ? 'Latest 300 shown.' : ''}</p></section>`;
+    $('aQ').oninput = e => { f.aq = e.target.value; const p = e.target.selectionStart; activity(area); $('aQ').focus(); $('aQ').setSelectionRange(p, p) };
+    $('aA').onchange = e => { f.aa = e.target.value; activity(area) };
+  }
+
+  /* ---------- dialog ---------- */
+  function openDlg(html) { const o = $('tqDlg'); o.querySelector('.dlg').innerHTML = html; o.classList.add('on'); setTimeout(() => { const x = o.querySelector('input:not([disabled]),select:not([disabled])'); if (x) x.focus() }, 30) }
+  function closeDlg() { $('tqDlg').classList.remove('on'); draw() }
+
+  /* ---------- switching sections ---------- */
+  function setMode(m) {
+    mode = m; localStorage.setItem('pc_mod', m);
+    document.body.classList.toggle('tqmode', m === 'tasks' || m === 'quotes');
+    if (typeof PCHR !== 'undefined' && PCHR.setMode) PCHR.setMode(m === 'hr', true);
+    document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mod === m));
+    if (m === 'tasks' || m === 'quotes') { $('tqApp').dataset.m = ''; draw(); scrollTo(0, 0) }
+  }
+  function init(pdb, c) {
+    db = pdb; ctx = c;
+    const sw = $('modSw'); sw.hidden = false;
+    const hrB = sw.querySelector('[data-mod=hr]'); if (hrB) hrB.hidden = PCAuth.hrAccess() === 'none';
+    sw.addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) setMode(b.dataset.mod) });
+    let tm = 0;
+    db.collection('settings').onSnapshot(s => {
+      S.tasks = {}; S.quotes = {}; S.log = {};
+      s.docs.forEach(d => { const id = d.id, v = d.data(); if (id.startsWith('task-')) S.tasks[id] = v; else if (id.startsWith('quote-')) S.quotes[id] = v; else if (id.startsWith('tqlog-')) S.log[id] = v });
+      clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('tqmode') && !$('tqDlg').classList.contains('on')) draw() }, 60);
+    }, () => {});
+    setInterval(() => { const el = $('tqSync'); if (el && document.body.classList.contains('tqmode')) PCAuth.syncText(db.status(), el) }, 2000);
+    const app = $('tqApp');
+    app.addEventListener('click', e => {
+      const t = e.target.closest('[data-tqtab]'); if (t) { tabs[mode] = t.dataset.tqtab; localStorage.setItem(mode === 'tasks' ? 'tq_ttab' : 'tq_qtab', tabs[mode]); return draw() }
+      if (e.target.closest('#tqNew')) return mode === 'tasks' ? editTask(null) : editQuote(null);
+      const b = e.target.closest('button');
+      if (b?.dataset.tdone) return setStatus(b.dataset.tdone, 'done');
+      if (b?.dataset.tstart) return setStatus(b.dataset.tstart, 'doing');
+      if (b?.dataset.qwon) return markQ(b.dataset.qwon, 'Won');
+      if (b?.dataset.qlost) { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again'; return } return markQ(b.dataset.qlost, 'Lost') }
+      const k = e.target.closest('[data-task]'); if (k) return editTask(k.dataset.task);
+      const q = e.target.closest('[data-quote]'); if (q) return editQuote(q.dataset.quote);
+    });
+    app.addEventListener('dragstart', e => { const c = e.target.closest('[data-task]'); if (c && can()) { e.dataTransfer.setData('text/plain', c.dataset.task); c.classList.add('drag') } });
+    app.addEventListener('dragend', e => { const c = e.target.closest('[data-task]'); if (c) c.classList.remove('drag') });
+    app.addEventListener('dragover', e => { const col = e.target.closest('[data-col]'); if (col && can()) { e.preventDefault(); col.classList.add('over') } });
+    app.addEventListener('dragleave', e => { const col = e.target.closest('[data-col]'); if (col) col.classList.remove('over') });
+    app.addEventListener('drop', e => { const col = e.target.closest('[data-col]'); if (!col) return; e.preventDefault(); col.classList.remove('over'); const id = e.dataTransfer.getData('text/plain'); if (id) setStatus(id, col.dataset.col) });
+    const o = $('tqDlg');
+    o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-tqclose]')) closeDlg() });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && o.classList.contains('on')) closeDlg() });
+    const saved = localStorage.getItem('pc_mod');
+    if (saved === 'tasks' || saved === 'quotes') setMode(saved);
+  }
+  // For the Payments overview: open tasks that are overdue or due soon, and follow-ups.
+  return { init, setMode, S, tStats, qStats };
+})();

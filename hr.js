@@ -710,10 +710,11 @@ const PCHR = (() => {
 
   /* ---------- switching between Payments and HR ---------- */
   function go(t) { tab = t; localStorage.setItem('hr_tab', t); draw() }
-  function setMode(hr) {
-    document.body.classList.toggle('hrmode', hr); localStorage.setItem('pc_mod', hr ? 'hr' : 'pay');
-    document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.mod === 'hr') === hr));
-    if (hr) { if (state === 'off') boot(); else draw() }
+  // ext: called by the section switch (tq.js), which keeps the buttons and the saved choice itself.
+  function setMode(hr, ext) {
+    document.body.classList.toggle('hrmode', hr);
+    if (!ext) { localStorage.setItem('pc_mod', hr ? 'hr' : 'pay'); document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mod === (hr ? 'hr' : 'pay'))) }
+    if (hr && access !== 'none') { if (state === 'off') boot(); else draw() }
     scrollTo(0, 0);
   }
   async function boot() {
@@ -755,8 +756,6 @@ const PCHR = (() => {
   function init() {
     access = PCAuth.hrAccess(); ro = !(access === 'owner' || access === 'edit');
     if (access === 'none') return;
-    $('modSw').hidden = false;
-    $('modSw').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) setMode(b.dataset.mod === 'hr') });
     $('hrApp').addEventListener('click', e => {
       const t = e.target.closest('[data-hrtab]'); if (t) return go(t.dataset.hrtab);
       const g = e.target.closest('[data-go-hr]'); if (g) return go(g.dataset.goHr);
@@ -769,5 +768,5 @@ const PCHR = (() => {
   }
   // Exposed for checks.
   const calc = { svcYears, leaveEarned, annualTaken, leaveBal, advGiven, advRec, advBal, gratToDate, net, monthNet, alerts, leaveStatus };
-  return { init, calc, S, pdf };
+  return { init, calc, S, pdf, setMode };
 })();
