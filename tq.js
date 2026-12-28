@@ -196,10 +196,15 @@ const PCTQ = (() => {
     return { all, open, won, lost, wonY, fol, sum };
   }
   function qRows(list, actions) {
-    return `<div class="hscroll"><table class="ht"><thead><tr><th>Quote no.</th><th>Client / project</th><th>Submitted</th><th>Valid until</th><th>Status</th><th>Next follow-up</th><th class="n">Amount</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>
-    ${list.map(q => { const t = todayS(), fl = QOPEN.includes(q.status) && q.follow && q.follow < t, exp = QOPEN.includes(q.status) && q.valid && q.valid < t;
-      return `<tr><td><button class="lnk" type="button" data-quote="${esc(q.id)}"><b>${esc(q.no || '–')}</b></button></td><td>${esc(q.client || '–')}${q.project ? `<small>${esc(q.project)}</small>` : ''}</td><td>${esc(showD(q.submitted))}</td><td class="${exp ? 'late' : ''}">${esc(showD(q.valid))}${exp ? '<small>expired</small>' : ''}</td><td><span class="pill ${qCls(q.status)}">${esc(q.status || 'Draft')}</span>${q.decided && !QOPEN.includes(q.status) ? '<small>' + esc(showD(q.decided)) + '</small>' : ''}</td><td class="${fl ? 'late' : ''}">${QOPEN.includes(q.status) ? esc(showD(q.follow)) + (q.follow ? '<small>' + esc(dueTxt(q.follow)) + '</small>' : '') : '–'}</td><td class="n">${esc(money(q.amount))}</td>${actions ? `<td>${can() && QOPEN.includes(q.status) ? `<div class="qact"><button class="sm pri" type="button" data-qwon="${esc(q.id)}">Mark won</button><button class="sm" type="button" data-qlost="${esc(q.id)}">Lost</button></div>` : ''}</td>` : ''}</tr>` }).join('') || `<tr><td colspan="${actions ? 8 : 7}" class="note">No quotes.</td></tr>`}
-    ${list.length ? `<tr class="tot"><td colspan="6">Total · ${list.length}</td><td class="n">${esc(money(list.reduce((s, q) => s + (+q.amount || 0), 0)))}</td>${actions ? '<td></td>' : ''}</tr>` : ''}</tbody></table></div>`;
+    const t = todayS();
+    return `<div class="qwrap"><table class="ht qt"><thead><tr><th>Quote no.</th><th>Client / project</th><th>Submitted<br>Valid until</th><th>Status<br>Follow-up</th><th class="n">Amount</th>${actions ? '<th></th>' : ''}</tr></thead><tbody>
+    ${list.map(q => { const op = QOPEN.includes(q.status || 'Draft'), fl = op && q.follow && q.follow < t, exp = op && q.valid && q.valid < t;
+      return `<tr><td class="qno"><button class="lnk" type="button" data-quote="${esc(q.id)}"><b>${esc(q.no || '–')}</b></button></td>
+      <td class="qcl">${esc(q.client || '–')}${q.project ? `<small title="${esc(q.project)}">${esc(q.project)}</small>` : ''}</td>
+      <td>${esc(showD(q.submitted))}<small class="${exp ? 'late' : ''}">${q.valid ? 'valid ' + esc(showD(q.valid)) + (exp ? ' · expired' : '') : 'no valid-until date'}</small></td>
+      <td><span class="pill ${qCls(q.status)}">${esc(q.status || 'Draft')}</span>${op ? (q.follow ? `<small class="${fl ? 'late' : ''}">follow-up ${esc(showD(q.follow))} · ${esc(dueTxt(q.follow))}</small>` : '<small>no follow-up date</small>') : q.decided ? '<small>' + esc(showD(q.decided)) + '</small>' : ''}</td>
+      <td class="n">${esc(money(q.amount))}</td>${actions ? `<td>${can() && op ? `<div class="qact"><button class="sm pri" type="button" data-qwon="${esc(q.id)}">Won</button><button class="sm" type="button" data-qlost="${esc(q.id)}">Lost</button></div>` : ''}</td>` : ''}</tr>` }).join('') || `<tr><td colspan="${actions ? 6 : 5}" class="note">No quotes.</td></tr>`}
+    ${list.length ? `<tr class="tot"><td colspan="4">Total · ${list.length}</td><td class="n">${esc(money(list.reduce((s, q) => s + (+q.amount || 0), 0)))}</td>${actions ? '<td></td>' : ''}</tr>` : ''}</tbody></table></div>`;
   }
   function qOverview() {
     const s = qStats(), dec = s.won.length + s.lost.length, cu = ctx.cur();
@@ -209,7 +214,7 @@ const PCTQ = (() => {
     $('tqBody').innerHTML = strip([['Open quotes value', money(s.sum(s.open)), s.open.length + ' quote' + (s.open.length === 1 ? '' : 's') + ' · ' + cu], ['Won this year', money(s.sum(s.wonY)), s.wonY.length + ' quote' + (s.wonY.length === 1 ? '' : 's') + ' · ' + cu], ['Win rate', dec ? Math.round(s.won.length / dec * 100) + '%' : '–', dec ? s.won.length + ' won of ' + dec + ' decided' : 'no decided quotes yet'], ['Follow-ups due', s.fol.length, 'overdue or in the next 7 days']]) +
       `<div class="qgrid"><section class="glass"><div class="hrow"><h2>Open quotes</h2></div>${qRows(open, true)}</section>
       <div><section class="glass"><div class="hrow"><h2>Pipeline</h2></div><div class="funnel">${QST.map(k => `<div><span>${k}</span><i class="f${qCls(k)}" style="width:${Math.max(4, cnt[k] / mx * 100)}%"></i><b>${cnt[k]}</b></div>`).join('')}</div></section>
-      <section class="glass"><div class="hrow"><h2>When a quote is won</h2></div><p class="note">Tap <b>Mark won</b>. The app then offers to add the client to <b>Payments › Collections</b> with the quote amount as the expected amount, and to add a first task.</p></section></div></div>`;
+      <section class="glass"><div class="hrow"><h2>When a quote is won</h2></div><p class="note">Tap <b>Won</b>. The app then offers to add the client to <b>Payments › Collections</b> with the quote amount as the expected amount, and to add a first task.</p></section></div></div>`;
   }
   function qAll() {
     $('tqTitle').textContent = 'All quotes';
@@ -256,7 +261,7 @@ const PCTQ = (() => {
       const wasOpen = !q || QOPEN.includes(q.status);
       if (!QOPEN.includes(d.status) && (wasOpen || q.status !== d.status)) d.decided = todayS(); else if (QOPEN.includes(d.status)) delete d.decided;
       if (!q) { d.by = ctx.who(); d.at = Date.now() } else { d.editedBy = ctx.who(); d.editedAt = Date.now() }
-      const ch = q ? [['status', 'status'], ['amount', 'amount'], ['follow', 'follow-up'], ['valid', 'valid until'], ['client', 'client'], ['no', 'number']].filter(([k]) => String(q[k] ?? '') !== String(d[k] ?? '')).map(([k, l]) => l + ': ' + (k === 'amount' ? money(q[k]) : /follow|valid/.test(k) ? showD(q[k]) : q[k] || '–') + ' → ' + (k === 'amount' ? money(d[k]) : /follow|valid/.test(k) ? showD(d[k]) : d[k] || '–')) : [];
+      const ch = q ? [['status', 'status'], ['amount', 'amount'], ['follow', 'follow-up'], ['valid', 'valid until'], ['client', 'client'], ['no', 'number'], ['project', 'project'], ['submitted', 'submitted'], ['note', 'note']].filter(([k]) => String(q[k] ?? '') !== String(d[k] ?? '')).map(([k, l]) => l + ': ' + (k === 'amount' ? money(q[k]) : /follow|valid|submitted/.test(k) ? showD(q[k]) : q[k] || '–') + ' → ' + (k === 'amount' ? money(d[k]) : /follow|valid|submitted/.test(k) ? showD(d[k]) : d[k] || '–')) : [];
       const nid = id || 'quote-' + newId();
       if (await put(nid, d, ['Quotes', q ? 'Changed quote ' + d.no + (ch.length ? ': ' + ch.join(', ') : '') : 'Added quote ' + d.no + ' for ' + d.client + ', ' + money(d.amount) + ' (' + d.status + ')'])) { closeDlg(); if (d.status === 'Won' && (!q || q.status !== 'Won')) wonNext(nid) }
     };
