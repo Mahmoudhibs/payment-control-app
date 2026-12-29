@@ -61,7 +61,7 @@ const PCTQ = (() => {
   function msg(t) { const m = $('tqMsg'); if (!m) return; m.textContent = t; m.hidden = !t; clearTimeout(msg.t); if (t) msg.t = setTimeout(() => { m.hidden = true }, 8000) }
 
   /* ---------- page frame ---------- */
-  const TT = { tasks: [['board', 'Board'], ['mine', 'My tasks'], ['list', 'List'], ['cal', 'Calendar'], ['activity', 'Activity']],
+  const TT = { tasks: [['board', 'Board'], ['mine', 'My tasks'], ['list', 'List'], ['cal', 'Calendar'], ['activity', 'Activity'], ['notify', 'Notifications']],
     quotes: [['overview', 'Overview'], ['all', 'All quotes'], ['follow', 'Follow-ups'], ['reports', 'Reports'], ['activity', 'Activity']] };
   function shell() {
     const tb = TT[mode];
@@ -77,7 +77,7 @@ const PCTQ = (() => {
     const t = tabs[mode];
     document.querySelectorAll('[data-tqtab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tqtab === t));
     const sy = scrollY;
-    if (mode === 'tasks') ({ board: tBoard, mine: tMine, list: tList, cal: tCal, activity: () => activity('Tasks') }[t] || tBoard)();
+    if (mode === 'tasks') ({ board: tBoard, mine: tMine, list: tList, cal: tCal, activity: () => activity('Tasks'), notify: tNotify }[t] || tBoard)();
     else ({ overview: qOverview, all: qAll, follow: qFollow, reports: qReports, activity: () => activity('Quotes') }[t] || qOverview)();
     scrollTo(0, sy);
   }
@@ -187,14 +187,14 @@ const PCTQ = (() => {
       if (!t) { d.by = ctx.who(); d.at = Date.now(); if (pre?.quote) d.quote = pre.quote } else { d.editedBy = ctx.who(); d.editedAt = Date.now() }
       const changes = t ? [['title', 'task'], ['to', 'assigned to'], ['due', 'due'], ['pri', 'priority'], ['status', 'status'], ['project', 'project']].filter(([k]) => String(t[k] || '') !== String(d[k] || '')).map(([k, l]) => l + ': ' + (k === 'status' ? TSTN[t[k] || 'todo'] : k === 'due' ? showD(t[k]) : t[k] || '–') + ' → ' + (k === 'status' ? TSTN[d[k]] : k === 'due' ? showD(d[k]) : d[k] || '–')) : [];
       const nid = id || 'task-' + newId();
-      if (await put(nid, d, ['Tasks', t ? 'Changed task “' + d.title + '”' + (changes.length ? ': ' + changes.join(', ') : '') : 'Added task “' + d.title + '”' + (d.to ? ' for ' + d.to : '') + (d.due ? ', due ' + showD(d.due) : '')])) closeDlg();
+      if (await put(nid, d, ['Tasks', t ? 'Changed task “' + d.title + '”' + (changes.length ? ': ' + changes.join(', ') : '') : 'Added task “' + d.title + '”' + (d.to ? ' for ' + d.to : '') + (d.due ? ', due ' + showD(d.due) : '')])) { closeDlg(); taskNotify(t, d) }
     };
   }
   async function setStatus(id, status) {
     const t = S.tasks[id]; if (!t || (t.status || 'todo') === status) return;
     const d = { ...t, status, editedBy: ctx.who(), editedAt: Date.now() };
     if (status === 'done') { d.doneAt = new Date().toISOString(); d.doneBy = ctx.who() } else { delete d.doneAt; delete d.doneBy }
-    await put(id, d, ['Tasks', 'Moved task “' + t.title + '”: ' + TSTN[t.status || 'todo'] + ' → ' + TSTN[status]]);
+    if (await put(id, d, ['Tasks', 'Moved task “' + t.title + '”: ' + TSTN[t.status || 'todo'] + ' → ' + TSTN[status]])) taskNotify(t, d);
   }
 
   /* ---------- quotes ---------- */
@@ -302,7 +302,7 @@ const PCTQ = (() => {
       }
       if (F.elements.task.checked && F.elements.title.value.trim()) {
         const t = { tq: 'task', title: F.elements.title.value.trim(), to: whoVal(F, 'to'), due: F.elements.tdue.value, pri: 'Medium', status: 'todo', project: q.project || q.client || '', note: 'From quote ' + q.no, checklist: [], quote: id, by: ctx.who(), at: Date.now() };
-        if (await put('task-' + newId(), t, ['Tasks', 'Added task “' + t.title + '” from quote ' + q.no + (t.to ? ' for ' + t.to : '')])) done.push('task added');
+        if (await put('task-' + newId(), t, ['Tasks', 'Added task “' + t.title + '” from quote ' + q.no + (t.to ? ' for ' + t.to : '')])) { done.push('task added'); taskNotify(null, t) };
       }
       closeDlg(); msg('Quote ' + q.no + ' won' + (done.length ? ': ' + done.join(', ') + '.' : '.'));
     };
@@ -355,7 +355,115 @@ const PCTQ = (() => {
 
   /* ---------- dialog ---------- */
   function openDlg(html) { const o = $('tqDlg'); o.querySelector('.dlg').innerHTML = html; o.classList.add('on'); setTimeout(() => { const x = o.querySelector('input:not([disabled]),select:not([disabled])'); if (x) x.focus() }, 30) }
-  function closeDlg() { $('tqDlg').classList.remove('on'); draw() }
+  function closeDlg() { $('tqDlg').classList.remove('on'); draw(); ovBox() }
+
+  /* ---------- notifications (phone / computer), sent by the pc-push function in Supabase ---------- */
+  let ownerEmail = '', pushState = 'unknown', pushKey = '';
+  const fnUrl = () => (PCAuth.conn().cfg || {}).url + '/functions/v1/pc-push';
+  async function callFn(body) {
+    const c = PCAuth.conn(); const { data } = await c.sb.auth.getSession(); const tok = data && data.session && data.session.access_token;
+    if (!tok) throw new Error('not signed in');
+    const r = await fetch(fnUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: (c.cfg || {}).key }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(j.error || j.message || ('HTTP ' + r.status)); e.status = r.status; throw e } return j;
+  }
+  // A name on a task → the email of that app user ('' for people outside the app).
+  function emailOf(name) {
+    const n = String(name || '').trim().toLowerCase(); if (!n) return '';
+    if (n.includes('@')) return n;
+    const map = (ctx && ctx.names()) || {};
+    for (const [em, nm] of Object.entries(map)) if (String(nm).trim().toLowerCase() === n) return em.toLowerCase();
+    if (ownerEmail && ctx.nm(ownerEmail).toLowerCase() === n) return ownerEmail;
+    for (const em of teamEmails) if (ctx.nm(em).toLowerCase() === n) return em.toLowerCase();
+    return '';
+  }
+  // Tell the assignee and the creator (never the person making the change).
+  function taskNotify(old, d) {
+    const meE = String(ctx.who() || '').toLowerCase(), actor = me(), due = d.due ? ' · due ' + showD(d.due) : '';
+    const send = async (to, title, body) => { to = [...new Set(to.filter(e => e && e !== meE))]; if (!to.length) return;
+      if (pushState === 'unknown') await checkServer(); if (pushState !== 'on') return;
+      callFn({ action: 'send', owner: PCAuth.conn().owner, to, title, body, tag: 'task-' + (d.title || '').slice(0, 40), url: './?go=tasks' }).catch(() => {}) };
+    const toE = emailOf(d.to), creator = String(d.by || '').toLowerCase();
+    const assigned = d.to && (!old || String(old.to || '') !== String(d.to || ''));
+    if (assigned) send([toE], 'New task for you', d.title + due + ' · from ' + actor);
+    const stOld = old ? (old.status || 'todo') : null, stNew = d.status || 'todo';
+    if (old && stOld !== stNew) send([assigned ? '' : toE, creator], 'Task ' + TSTN[stNew].toLowerCase() + ': ' + d.title, TSTN[stOld] + ' → ' + TSTN[stNew] + ' · by ' + actor);
+  }
+  const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)) };
+  async function devSub() { try { const r = await Promise.race([navigator.serviceWorker.ready, new Promise((_, x) => setTimeout(() => x(new Error('no sw')), 4000))]); return await r.pushManager.getSubscription() } catch { return null } }
+  async function checkServer() {
+    try { const j = await callFn({ action: 'key' }); pushKey = j.key; pushState = 'on' }
+    catch (e) { const t = String(e.message || e); pushState = /keys table|relation|pc_push/i.test(t) ? 'nosql' : (e.status === 404 || /fetch|Failed|NetworkError|Load failed|not found/i.test(t)) ? 'nofn' : 'err:' + t }
+    return pushState;
+  }
+  async function pushOn() {
+    const m = $('nMsg');
+    if (!pushOk()) { m.textContent = 'This browser cannot show notifications.'; return }
+    if (isIOS() && !standalone()) { m.textContent = 'On iPhone / iPad: open the app from its Home Screen icon first, then tap this again.'; return }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { m.textContent = 'Notifications are blocked for this app. Allow them in the device or browser settings, then tap again.'; return }
+    m.textContent = 'Turning on…';
+    if (!pushKey && await checkServer() !== 'on') { m.textContent = 'Notifications are not set up in Supabase yet.'; return }
+    try {
+      const r = await navigator.serviceWorker.ready; let sub = await r.pushManager.getSubscription();
+      if (!sub) sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(pushKey) });
+      const c = PCAuth.conn(), j = sub.toJSON();
+      const { error } = await c.sb.from('pc_push').upsert({ endpoint: j.endpoint, owner: c.owner, email: String(c.email || '').toLowerCase(), sub: j });
+      if (error) throw error;
+      localStorage.setItem('tq_push', '1'); log('Tasks', 'Turned on notifications on a device'); await tNotify(); $('nMsg').textContent = 'Notifications are on for this device.';
+    } catch (e) { m.textContent = 'Could not turn on notifications (' + (e.message || e) + ').' }
+  }
+  async function pushOff() {
+    const sub = await devSub();
+    if (sub) { try { await PCAuth.conn().sb.from('pc_push').delete().eq('endpoint', sub.endpoint) } catch {} try { await sub.unsubscribe() } catch {} }
+    localStorage.removeItem('tq_push'); await tNotify(); $('nMsg').textContent = 'Notifications are off for this device.';
+  }
+  async function pushTest() {
+    const m = $('nMsg'); m.textContent = 'Sending…';
+    try { const j = await callFn({ action: 'send', owner: PCAuth.conn().owner, to: [String(PCAuth.conn().email || '').toLowerCase()], self: true, title: 'Test notification', body: 'Notifications for Tasks work on this device.', tag: 'test', url: './?go=tasks' });
+      m.textContent = j.sent ? 'Sent to ' + j.sent + ' of your devices. It should appear in a few seconds.' : 'No device of yours is turned on yet.' }
+    catch (e) { m.textContent = 'Could not send (' + (e.message || e) + ').' }
+  }
+  async function tNotify() {
+    if (tabs.tasks !== 'notify' || mode !== 'tasks') return;
+    $('tqTitle').textContent = 'Notifications';
+    $('tqBody').innerHTML = '<section class="glass"><p class="note">Checking…</p></section>';
+    const st = await checkServer(), sub = pushOk() ? await devSub() : null, on = !!sub && localStorage.getItem('tq_push') === '1';
+    if (tabs.tasks !== 'notify' || mode !== 'tasks') return;
+    const owner = PCAuth.isOwner();
+    const ref = ((PCAuth.conn().cfg || {}).url || '').match(/^https:\/\/([a-z0-9]+)\.supabase\.co/), proj = ref ? 'https://supabase.com/dashboard/project/' + ref[1] : 'https://supabase.com/dashboard';
+    const setup = st === 'on' ? '' : owner ? `<section class="glass tsetup"><h2>Switch on notifications (one time, about 3 minutes, on a computer)</h2>
+      <p class="note">Phone notifications need a small sending service in your Supabase project. You do this once; then everyone can turn notifications on for their own phone. No keys or passwords are needed.</p>
+      <ol><li><button class="pri" type="button" id="nCopySql">1. Copy the setup code</button><a class="btnlink" href="${proj}/sql/new" target="_blank" rel="noopener noreferrer">Open Supabase SQL</a><span class="note">Paste it in the empty box and click the green <b>Run</b>. It should say <b>Success</b>.</span></li>
+      <li><button class="pri" type="button" id="nCopyFn">2. Copy the sending service</button><a class="btnlink" href="${proj}/functions" target="_blank" rel="noopener noreferrer">Open Supabase Edge Functions</a><span class="note">Click <b>Deploy a new function</b> → <b>Via Editor</b>. Delete the example code, paste, change the name to <b>pc-push</b> (exactly), then click <b>Deploy function</b>.</span></li>
+      <li><button type="button" id="nCheck">3. Come back here and tap: Check again</button></li></ol>
+      <p class="note">Status now: ${st === 'nofn' ? 'the sending service (pc-push) is not there yet.' : st === 'nosql' ? 'the setup code (step 1) has not been run yet.' : esc(String(st).replace(/^err:/, 'error: '))}</p></section>`
+      : `<section class="glass"><p class="note">Notifications are not switched on yet. Ask the owner (Admin) to open Tasks → Notifications and do the one-time setup.</p></section>`;
+    $('tqBody').innerHTML = setup + `<section class="glass"><div class="hrow"><h2>This device</h2></div>
+      <p class="note">You get a notification when a task is assigned to you, and when a task you created or that is assigned to you changes status. Not for your own changes. People outside the app (typed names) do not get notifications.</p>
+      <p><b>${!pushOk() ? 'This browser cannot show notifications.' : on ? '✓ Notifications are on for this device.' : 'Notifications are off for this device.'}</b></p>
+      ${isIOS() && !standalone() ? '<p class="note">On iPhone / iPad, notifications work only when the app is opened from its Home Screen icon (iOS 16.4 or newer).</p>' : ''}
+      <div class="tools">${st === 'on' && pushOk() ? (on ? '<button type="button" id="nTest" class="pri">Send me a test</button><button type="button" id="nOff">Turn off on this device</button>' : '<button type="button" id="nOn" class="pri">Turn on notifications on this device</button>') : ''}</div>
+      <p class="note" id="nMsg"></p><p class="note">Turn it on once on each phone, iPad and computer you use.</p></section>`;
+    const cp = async (file, id, okT) => { try { const t = await (await fetch(file, { cache: 'no-store' })).text(); await navigator.clipboard.writeText(t); $(id).textContent = okT } catch { $(id).textContent = 'Copying was blocked: do this on a computer.' } };
+    if ($('nCopySql')) $('nCopySql').onclick = () => cp('setup-push.sql', 'nCopySql', '✓ Copied: now Open Supabase SQL');
+    if ($('nCopyFn')) $('nCopyFn').onclick = () => cp('push-function.ts', 'nCopyFn', '✓ Copied: now Open Edge Functions');
+    if ($('nCheck')) $('nCheck').onclick = () => { pushKey = ''; tNotify() };
+    if ($('nOn')) $('nOn').onclick = pushOn; if ($('nOff')) $('nOff').onclick = pushOff; if ($('nTest')) $('nTest').onclick = pushTest;
+  }
+
+  /* ---------- overdue tasks on the Payments overview ---------- */
+  function ovBox() {
+    const box = $('tkBox'); if (!box) return;
+    const over = tasks().filter(late).sort((a, b) => String(a.due).localeCompare(String(b.due)) || PRI.indexOf(a.pri) - PRI.indexOf(b.pri));
+    box.hidden = !over.length; if (!over.length) { box.innerHTML = ''; return }
+    const show = over.slice(0, 6), more = over.length - show.length;
+    box.innerHTML = `<div class="hrow"><h2 id="tkH">Overdue tasks <span class="tkn">${over.length}</span></h2><button class="sm" type="button" data-tkgo>Open Tasks ›</button></div>` +
+      show.map(t => `<div class="pl over"><div><button class="name" type="button" data-tkopen="${esc(t.id)}">${esc(t.title)}</button><small>${esc(t.to || 'Not assigned')} · due ${esc(showD(t.due))} · ${esc(dueTxt(t.due))}${t.project ? ' · ' + esc(t.project) : ''}</small></div><span class="pill ${priCls(t.pri)}">${esc(t.pri || 'Medium')}</span>${can() ? `<button class="sm pri" type="button" data-tkdone="${esc(t.id)}">Mark done</button>` : '<span></span>'}</div>`).join('') +
+      (more ? `<p class="note" style="margin-top:8px">${more} more overdue: <button class="lnk" type="button" data-tkgo>see them in Tasks</button>.</p>` : '');
+  }
 
   /* ---------- switching sections ---------- */
   function setMode(m) {
@@ -367,7 +475,9 @@ const PCTQ = (() => {
   }
   function init(pdb, c) {
     db = pdb; ctx = c;
-    (async () => { try { const k = PCAuth.conn(); const { data } = await k.sb.from('pc_members').select('email'); teamEmails = (data || []).map(r => r.email).filter(Boolean) } catch {} })();
+    (async () => { try { const k = PCAuth.conn(); const { data } = await k.sb.from('pc_members').select('email, owner, owner_email'); teamEmails = (data || []).filter(r => r.owner === k.owner).map(r => r.email).filter(Boolean);
+      ownerEmail = PCAuth.isOwner() ? String(k.email || '').toLowerCase() : String(((data || []).find(r => r.owner === k.owner) || {}).owner_email || '').toLowerCase() } catch {} })();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go === 'tasks') { tabs.tasks = 'board'; setMode('tasks') } });
     const sw = $('modSw'); sw.hidden = false;
     const hrB = sw.querySelector('[data-mod=hr]'); if (hrB) hrB.hidden = PCAuth.hrAccess() === 'none';
     sw.addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) setMode(b.dataset.mod) });
@@ -375,7 +485,7 @@ const PCTQ = (() => {
     db.collection('settings').onSnapshot(s => {
       S.tasks = {}; S.quotes = {}; S.log = {};
       s.docs.forEach(d => { const id = d.id, v = d.data(); if (id.startsWith('task-')) S.tasks[id] = v; else if (id.startsWith('quote-')) S.quotes[id] = v; else if (id.startsWith('tqlog-')) S.log[id] = v });
-      clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('tqmode') && !$('tqDlg').classList.contains('on')) draw() }, 60);
+      clearTimeout(tm); tm = setTimeout(() => { ovBox(); if (document.body.classList.contains('tqmode') && !$('tqDlg').classList.contains('on')) draw() }, 60);
     }, () => {});
     setInterval(() => { const el = $('tqSync'); if (el && document.body.classList.contains('tqmode')) PCAuth.syncText(db.status(), el) }, 2000);
     const app = $('tqApp');
@@ -395,9 +505,15 @@ const PCTQ = (() => {
     app.addEventListener('dragover', e => { const col = e.target.closest('[data-col]'); if (col && can()) { e.preventDefault(); col.classList.add('over') } });
     app.addEventListener('dragleave', e => { const col = e.target.closest('[data-col]'); if (col) col.classList.remove('over') });
     app.addEventListener('drop', e => { const col = e.target.closest('[data-col]'); if (!col) return; e.preventDefault(); col.classList.remove('over'); const id = e.dataTransfer.getData('text/plain'); if (id) setStatus(id, col.dataset.col) });
+    const kb = $('tkBox');
+    if (kb) kb.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.tkdone) { b.disabled = true; setStatus(b.dataset.tkdone, 'done').then(ovBox); return }
+      if (b.dataset.tkopen) return editTask(b.dataset.tkopen);
+      if ('tkgo' in b.dataset) { tabs.tasks = 'list'; f.tm = 'late'; setMode('tasks') } });
     const o = $('tqDlg');
     o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-tqclose]')) closeDlg() });
     addEventListener('keydown', e => { if (e.key === 'Escape' && o.classList.contains('on')) closeDlg() });
+    if (/[?&]go=tasks/.test(location.search)) { localStorage.setItem('pc_mod', 'tasks'); tabs.tasks = 'board'; history.replaceState(null, '', location.pathname + location.hash) }
     const saved = localStorage.getItem('pc_mod');
     if (saved === 'tasks' || saved === 'quotes') setMode(saved);
   }

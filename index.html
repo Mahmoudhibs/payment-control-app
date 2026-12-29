@@ -325,6 +325,7 @@ body.viewonly #bNew,body.viewonly #bGroups,body.viewonly #bAddPayee,body.viewonl
 .ptag.soon{background:#fff1d6;color:#8a5a00}.ptag.over{background:#fde2e1;color:#b42318;font-weight:600}
 .gtag{display:inline-block;font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;background:#1c1917;color:#fff}
 .plans{margin:0 0 20px}
+.tkbox .pl{grid-template-columns:minmax(0,1fr) auto auto}.tkbox h2 .tkn{display:inline-block;min-width:24px;padding:0 8px;border-radius:99px;background:#b42318;color:#fff;font-size:13px;text-align:center;vertical-align:middle;margin-left:6px}
 .plsum{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}.plsum b{color:var(--ink);font-variant-numeric:tabular-nums}
 .plsum .over b{color:#b42318}.plsum .soon b{color:#8a5a00}
 .plh{font-size:13px;font-weight:700;margin:10px 0 4px}.plh.over{color:#b42318}.plh.soon{color:#8a5a00}
@@ -498,6 +499,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
  <div class="emptyb" id="emptyB" hidden><div><b>Your data is not loaded yet</b><span>Choose the file <i>payment-control-start-data.json</i> once. After that, every phone and computer you sign in on shows it.</span><span><b>Were you invited by someone?</b> Don't load a file. Ask them to add your email in Account → Team, then close and reopen the app.</span></div><button class="pri" id="bLoadData" type="button">Load my data file</button></div>
  <section class="strip" id="strip" aria-label="Key figures"></section>
  <section class="glass plans" id="plansBox" aria-labelledby="plH"></section>
+ <section class="glass plans tkbox" id="tkBox" aria-labelledby="tkH" hidden></section>
  <div class="ov">
   <div class="col"><article class="card hero" id="cPay"></article><article class="card" id="cCli"></article></div>
   <article class="card gauge"><div class="gh"><h2>Payment progress</h2><p class="note" id="gNote"></p></div><svg id="gauge" viewBox="0 0 300 200" role="img" aria-label="Share of total due already paid"></svg><div class="gstats" id="gStats"></div></article>
@@ -1360,7 +1362,7 @@ setLay('tabs');
 }
 </script>
 <script>
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(console.error);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(console.error);
 </script>
 </body>
 </html>
