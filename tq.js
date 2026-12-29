@@ -58,7 +58,6 @@ const PCTQ = (() => {
     } catch (e) { msg(/permission|denied|not allowed/i.test(String(e.code || e.message)) ? 'You can view only: ask the owner for edit access.' : 'Not saved (' + (e.message || e) + '). Check the connection and try again.'); return false }
   }
   function log(area, text) { const id = 'tqlog-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); db.doc('settings/' + id).set({ tqlog: 1, area, text, by: ctx.who(), at: Date.now() }).catch(() => {}) }
-  function waMsg(d) { const m = $('tqMsg'); if (!m) return; m.innerHTML = 'Task “' + esc(d.title) + '” added. <a class="wa sm" href="' + esc(waLink(d)) + '" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>'; m.hidden = false; clearTimeout(msg.t); msg.t = setTimeout(() => { m.hidden = true }, 15000) }
   function msg(t) { const m = $('tqMsg'); if (!m) return; m.textContent = t; m.hidden = !t; clearTimeout(msg.t); if (t) msg.t = setTimeout(() => { m.hidden = true }, 8000) }
 
   /* ---------- page frame ---------- */
@@ -170,7 +169,6 @@ const PCTQ = (() => {
       <label class="full">Note<textarea name="note" rows="3" ${ro ? 'disabled' : ''}>${esc(t?.note || pre?.note || '')}</textarea></label>
       <div class="full"><b class="note">Checklist</b><div id="tqCk"></div>${ro ? '' : '<button class="sm" type="button" id="tqCkAdd">+ Add checklist item</button>'}</div>
       <p class="ferr full" id="tqErr" role="alert"></p>
-      ${t ? `<div class="full"><a class="wa" href="${esc(waLink(t))}" target="_blank" rel="noopener noreferrer">Send on WhatsApp</a><small class="note" style="display:block;margin-top:4px">${waNum(t.to) ? 'Opens a chat with ' + esc(t.to) + ' (' + esc(waNum(t.to)) + ') with the task written in. You tap send.' : 'Opens WhatsApp with the task written in. Choose the person, then tap send.'}</small></div>` : ''}
       <div class="btns full">${t && !ro ? '<button type="button" id="tqDel" class="danger">Delete</button>' : ''}<button type="button" data-tqclose>${ro ? 'Close' : 'Cancel'}</button>${ro ? '' : `<button class="pri" type="submit">${t ? 'Save' : 'Add task'}</button>`}</div></form>`);
     let ck = (t?.checklist || []).map(c => ({ ...c }));
     const drawCk = () => { $('tqCk').innerHTML = ck.map((c, i) => `<div class="ckrow"><input type="checkbox" data-ck="${i}"${c.done ? ' checked' : ''} ${ro ? 'disabled' : ''} aria-label="Done"><input data-ckt="${i}" value="${esc(c.x)}" ${ro ? 'disabled' : ''} aria-label="Checklist item">${ro ? '' : `<button class="sm" type="button" data-ckdel="${i}" aria-label="Remove">✕</button>`}</div>`).join('') || '<p class="note">No checklist items.</p>' };
@@ -189,22 +187,9 @@ const PCTQ = (() => {
       if (!t) { d.by = ctx.who(); d.at = Date.now(); if (pre?.quote) d.quote = pre.quote } else { d.editedBy = ctx.who(); d.editedAt = Date.now() }
       const changes = t ? [['title', 'task'], ['to', 'assigned to'], ['due', 'due'], ['pri', 'priority'], ['status', 'status'], ['project', 'project']].filter(([k]) => String(t[k] || '') !== String(d[k] || '')).map(([k, l]) => l + ': ' + (k === 'status' ? TSTN[t[k] || 'todo'] : k === 'due' ? showD(t[k]) : t[k] || '–') + ' → ' + (k === 'status' ? TSTN[d[k]] : k === 'due' ? showD(d[k]) : d[k] || '–')) : [];
       const nid = id || 'task-' + newId();
-      if (await put(nid, d, ['Tasks', t ? 'Changed task “' + d.title + '”' + (changes.length ? ': ' + changes.join(', ') : '') : 'Added task “' + d.title + '”' + (d.to ? ' for ' + d.to : '') + (d.due ? ', due ' + showD(d.due) : '')])) { closeDlg(); taskNotify(t, d); if (!t) waMsg(d) }
+      if (await put(nid, d, ['Tasks', t ? 'Changed task “' + d.title + '”' + (changes.length ? ': ' + changes.join(', ') : '') : 'Added task “' + d.title + '”' + (d.to ? ' for ' + d.to : '') + (d.due ? ', due ' + showD(d.due) : '')])) { closeDlg(); taskNotify(t, d) }
     };
   }
-  // WhatsApp: a ready-written message about the task. The number comes from the HR employee's Mobile, if there is one.
-  function waNum(name) {
-    try { const n = String(name || '').trim().toLowerCase(); if (!n || typeof PCHR === 'undefined' || !PCHR.S) return '';
-      const e = Object.values(PCHR.S.emp || {}).find(x => x && String(x.name || '').trim().toLowerCase() === n); let d = String((e && e.mobile) || '').replace(/\D/g, '');
-      if (!d) return ''; if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '971' + d.slice(1); else if (d.length === 9 && d.startsWith('5')) d = '971' + d;
-      return d.length >= 10 ? d : '' } catch { return '' }
-  }
-  function waText(t) {
-    const ck = t.checklist || [], st = t.status || 'todo';
-    return [(st === 'done' ? 'Task done' : t.to ? 'Task for ' + t.to : 'Task') + ' – Homevy Control', 'Task: ' + t.title, t.due ? 'Due: ' + showD(t.due) + (st !== 'done' ? ' (' + dueTxt(t.due) + ')' : '') : '', 'Priority: ' + (t.pri || 'Medium'), 'Status: ' + TSTN[st],
-      t.project ? 'Project: ' + t.project : '', ck.length ? 'Checklist: ' + ck.filter(c => c.done).length + ' of ' + ck.length + ' done\n' + ck.map(c => (c.done ? '✓ ' : '• ') + c.x).join('\n') : '', t.note ? 'Note: ' + t.note : '', 'From: ' + me()].filter(Boolean).join('\n');
-  }
-  const waLink = t => 'https://wa.me/' + waNum(t.to) + '?text=' + encodeURIComponent(waText(t));
   async function setStatus(id, status) {
     const t = S.tasks[id]; if (!t || (t.status || 'todo') === status) return;
     const d = { ...t, status, editedBy: ctx.who(), editedAt: Date.now() };
