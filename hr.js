@@ -116,6 +116,7 @@ const PCHR = (() => {
         <div class="hrchart">${l12.map(m => { const v = monthNet(m); return `<div class="hb"><b>${(v / 1000).toFixed(0)}k</b><div class="tr"><i style="height:${(v / mx * 100).toFixed(1)}%"${m === last ? ' class="last"' : ''}></i></div><span>${esc(mName(m).slice(0, 3))}</span></div>` }).join('') || '<p class="note">No payroll yet.</p>'}</div></section>
       <section class="glass"><div class="hrow"><h2>Documents to renew</h2><button class="sm" type="button" data-go-hr="documents">See all</button></div>
         ${al.length ? `<table class="ht">${al.slice(0, 7).map(a => `<tr><td><button class="lnk" type="button" data-emp="${esc(a.id)}">${esc(title(a.name))}</button></td><td>${esc(a.doc)}</td><td>${showD(a.exp)}</td><td>${a.days < 0 ? st('Expired') : `<span class="hst l">${a.days} days left</span>`}</td></tr>`).join('')}</table>` : '<p class="note">Nothing to renew.</p>'}</section>
+      ${wpsCard()}
       <section class="glass"><div class="hrow"><h2>On leave now</h2><span class="note">${onl.length} people</span></div>
         ${onl.length ? `<ul class="hl">${onl.map(e => `<li><button class="lnk" type="button" data-emp="${esc(e.id)}">${esc(title(e.name))}</button><small>${esc(e.job || '')}</small></li>`).join('')}</ul>` : '<p class="note">Nobody is on leave.</p>'}</section>
       <section class="glass"><div class="hrow"><h2>Current staff by department</h2></div>
@@ -126,6 +127,22 @@ const PCHR = (() => {
       : `<div class="emptyb"><div><b>No HR data yet</b><span>The owner has not loaded the HR data yet.</span></div></div>`;
   }
 
+  const AVC = ['g', 's', 'c', 'd'];
+  const avatar = e => { const w = title(e.name).split(/\s+/).filter(Boolean); const h = [...String(e.id)].reduce((a, c) => a + c.charCodeAt(0), 0); return `<span class="eav ${AVC[h % 4]}">${esc(((w[0] || '?')[0] + (w[1] ? w[1][0] : '')).toUpperCase())}</span>` };
+  // WPS check for the latest payroll month: staff paid at least 85% of their MOHRE contract salary.
+  function wpsCard() {
+    const ms = months(), m = ms[ms.length - 1]; if (!m) return '';
+    const rows = payLines(m).map(l => ({ l, p: wpsPct(m, l) })).filter(x => x.p != null), ok = rows.filter(x => x.p >= WPS_MIN), low = rows.filter(x => x.p < WPS_MIN).sort((a, b) => a.p - b.p);
+    if (!rows.length) return `<section class="glass"><div class="hrow"><h2><span class="hic">${ICW}</span>WPS check</h2><span class="hpill">${esc(mName(m))}</span></div><p class="note">No MOHRE contract salaries yet, so the 85% check cannot run. They are copied in when you use “Fill WPS file” in Payroll.</p></section>`;
+    const pct = Math.round(ok.length / rows.length * 100), C = 2 * Math.PI * 42;
+    return `<section class="glass"><div class="hrow"><h2><span class="hic">${ICW}</span>WPS check</h2><span class="hpill">${esc(mName(m))}</span></div>
+      <div class="hring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="rb"/><circle cx="50" cy="50" r="42" class="rf" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle">${pct}%</text></svg>
+      <span><b>Staff at ${WPS_MIN}% or more</b><small>${ok.length} of ${rows.length} with a MOHRE salary</small></span></div>
+      ${low.slice(0, 4).map(x => `<div class="wlow"><span class="hic am">${ICW}</span><span><b>${esc(title(empName(x.l.id)))} · ${x.p}%</b><small>WPS ${whole(wpsAmt(m, x.l))} vs MOHRE ${whole((S.emp[x.l.id] || {}).mohreSal)}</small></span></div>`).join('')}
+      ${low.length > 4 ? `<p class="note">${low.length - 4} more under ${WPS_MIN}%.</p>` : ''}
+      <div class="tools"><button class="pri" type="button" data-go-hr="payroll">Open payroll</button></div></section>`;
+  }
+  const ICW = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>';
   let fE = { q: '', dept: '', status: 'current', docs: '' };
   function employees() {
     const all = emps(); head('Employees', current().length + ' current staff · ' + all.filter(e => e.status === 'Left').length + ' left');
@@ -140,7 +157,7 @@ const PCHR = (() => {
       <select id="eX" aria-label="Documents">${[['', 'All documents'], ['x', 'Expired'], ['l', 'Renew soon'], ['a', 'OK']].map(([v, l]) => `<option value="${v}"${v === fE.docs ? ' selected' : ''}>${l}</option>`).join('')}</select>
       ${can() ? '<button class="pri" type="button" id="eAdd">+ Add employee</button>' : ''}</div></div>
       <div class="hscroll"><table class="ht"><thead><tr><th>Name</th><th>Code</th><th>Job</th><th>Department</th><th>Status</th><th>Joined</th><th class="n">Salary AED</th><th class="n">Leave days left</th><th>Documents</th></tr></thead><tbody>
-      ${list.map(e => { const d = docState(e.id), lb = leaveBal(e.id); return `<tr><td><button class="lnk" type="button" data-emp="${esc(e.id)}">${esc(title(e.name))}</button></td><td>${esc(e.code || '–')}</td><td>${esc(e.job || '')}</td><td>${esc(title(e.dept))}</td><td>${st(e.status)}</td><td>${showD(e.join)}</td><td class="n">${e.salary != null ? whole(e.salary) : '–'}</td><td class="n${lb < 0 ? ' neg' : ''}">${lb == null ? '–' : lb}</td><td>${e.status === 'Left' ? '–' : d === 'x' ? st('Expired') : d === 'l' ? '<span class="hst l">Renew soon</span>' : st('OK')}</td></tr>` }).join('') || '<tr><td colspan="9" class="note">No employees match.</td></tr>'}
+      ${list.map(e => { const d = docState(e.id), lb = leaveBal(e.id); return `<tr><td class="enm">${avatar(e)}<button class="lnk" type="button" data-emp="${esc(e.id)}">${esc(title(e.name))}</button></td><td>${esc(e.code || '–')}</td><td>${esc(e.job || '')}</td><td>${esc(title(e.dept))}</td><td>${st(e.status)}</td><td>${showD(e.join)}</td><td class="n">${e.salary != null ? whole(e.salary) : '–'}</td><td class="n${lb < 0 ? ' neg' : ''}">${lb == null ? '–' : lb}</td><td>${e.status === 'Left' ? '–' : d === 'x' ? st('Expired') : d === 'l' ? '<span class="hst l">Renew soon</span>' : st('OK')}</td></tr>` }).join('') || '<tr><td colspan="9" class="note">No employees match.</td></tr>'}
       </tbody></table></div><p class="note">${list.length} shown. Tap a name to open the profile.</p></section>`;
     $('eQ').oninput = e => { fE.q = e.target.value; const p = e.target.selectionStart; employees(); $('eQ').focus(); $('eQ').setSelectionRange(p, p) };
     $('eD').onchange = e => { fE.dept = e.target.value; employees() };
@@ -731,7 +748,7 @@ const PCHR = (() => {
     setInterval(() => { const el = $('hrSync'); if (el && db && document.body.classList.contains('hrmode')) PCAuth.syncText(db.status(), el) }, 2000);
     db = PCDB.make(c.sb, c.uid, c.owner, access, { table: 'pc_hr', colls: COLLS, bk: 'set', format: FMT });
     state = 'on';
-    let tm = 0; const re = () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('hrmode') && !$('hrDlg').classList.contains('on')) draw() }, 60) };
+    let tm = 0; const re = () => { clearTimeout(tm); tm = setTimeout(() => { if (document.body.classList.contains('hrmode') && !$('hrDlg').classList.contains('on')) draw(); typeof PCHome !== 'undefined' && PCHome.refresh() }, 60) };
     for (const k of COLLS) db.collection(k).onSnapshot(s => { S[k] = {}; s.docs.forEach(d => { if (!(k === 'set' && d.id.startsWith('backup-'))) S[k][d.id] = d.data() }); re() }, e => msg('Could not load HR (' + (e.message || e) + ').'));
     (async () => { for (let i = 0; i < 120 && !db.isReady(); i++) await new Promise(r => setTimeout(r, 500)); dailyCopy() })();
   }
@@ -768,5 +785,8 @@ const PCHR = (() => {
   }
   // Exposed for checks.
   const calc = { svcYears, leaveEarned, annualTaken, leaveBal, advGiven, advRec, advBal, gratToDate, net, monthNet, alerts, leaveStatus };
-  return { init, calc, S, pdf, setMode };
+  // For Home and search: load HR in the background (no change of section).
+  function ensure() { if (access !== 'none' && state === 'off') boot() }
+  const ready = () => state === 'on' && !!db && db.isReady();
+  return { init, calc, S, pdf, setMode, ensure, ready, current, docState, emps, title, profile, go, logs, mName };
 })();

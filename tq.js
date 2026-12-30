@@ -104,12 +104,13 @@ const PCTQ = (() => {
     $('tPr').onchange = e => { f.tpr = e.target.value; again() };
   }
   function card(t) {
-    const ck = t.checklist || [], dn = ck.filter(c => c.done).length;
-    return `<div class="tcard${t.status === 'done' ? ' tdone' : ''}" draggable="${can()}" data-task="${esc(t.id)}"><b>${esc(t.title)}</b>
-      <div class="tm"><span class="pill ${priCls(t.pri)}">${esc(t.pri || 'Medium')}</span>${t.status === 'done' ? `<span class="pill ok">Done ${esc(showD(String(t.doneAt || '').slice(0, 10)).slice(0, 5))}</span>` : t.due ? `<span class="${late(t) ? 'late' : ''}">Due ${esc(showD(t.due).slice(0, 5))}${late(t) ? ' · ' + esc(dueTxt(t.due)) : ''}</span>` : ''}
-      ${t.to ? `<span class="av">${esc(t.to.slice(0, 2))}</span>${esc(t.to)}` : '<span>Not assigned</span>'}</div>
-      ${t.project ? `<div class="tm">${esc(t.project)}</div>` : ''}
-      ${ck.length ? `<div class="tbar"><i style="width:${Math.round(dn / ck.length * 100)}%"></i></div><div class="tm">Checklist ${dn} of ${ck.length}</div>` : ''}</div>`;
+    const ck = t.checklist || [], dn = ck.filter(c => c.done).length, dt = t.status === 'done';
+    const sub = dt ? 'done ' + showD(String(t.doneAt || '').slice(0, 10)).slice(0, 5) + (t.doneBy ? ' by ' + ctx.nm(t.doneBy) : '') : t.due ? 'due ' + showD(t.due).slice(0, 5) + (late(t) ? ' · ' + dueTxt(t.due) : '') : 'no due date';
+    const ini = String(t.to || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+    return `<div class="tcard${dt ? ' tdone' : ''}" draggable="${can()}" data-task="${esc(t.id)}"><b>${esc(t.title)}</b>
+      <div class="tsub${late(t) ? ' late' : ''}">${esc(sub)}${t.project ? ' · ' + esc(t.project) : ''}${ck.length ? ' · checklist ' + dn + ' of ' + ck.length : ''}</div>
+      ${ck.length || dt ? `<div class="tbar"><i style="width:${dt ? 100 : Math.round(dn / ck.length * 100)}%"></i></div>` : ''}
+      <div class="tft">${t.to ? `<span class="av">${esc(ini)}</span><span>${esc(t.to)}</span>` : '<span class="note">Not assigned</span>'}<span class="pill ${late(t) && !dt ? 'hi' : priCls(t.pri)}">${esc(t.pri || 'Medium')}</span></div></div>`;
   }
   function tBoard() {
     const s = tStats(); $('tqTitle').textContent = 'Tasks';
@@ -223,7 +224,7 @@ const PCTQ = (() => {
     const cnt = Object.fromEntries(QST.map(k => [k, s.all.filter(q => (q.status || 'Draft') === k).length])), mx = Math.max(1, ...Object.values(cnt));
     $('tqBody').innerHTML = strip([['Open quotes value', money(s.sum(s.open)), s.open.length + ' quote' + (s.open.length === 1 ? '' : 's') + ' · ' + cu], ['Won this year', money(s.sum(s.wonY)), s.wonY.length + ' quote' + (s.wonY.length === 1 ? '' : 's') + ' · ' + cu], ['Win rate', dec ? Math.round(s.won.length / dec * 100) + '%' : '–', dec ? s.won.length + ' won of ' + dec + ' decided' : 'no decided quotes yet'], ['Follow-ups due', s.fol.length, 'overdue or in the next 7 days']]) +
       `<div class="qgrid"><section class="glass"><div class="hrow"><h2>Open quotes</h2></div>${qRows(open, true)}</section>
-      <div><section class="glass"><div class="hrow"><h2>Pipeline</h2></div><div class="funnel">${QST.map(k => `<div><span>${k}</span><i class="f${qCls(k)}" style="width:${Math.max(4, cnt[k] / mx * 100)}%"></i><b>${cnt[k]}</b></div>`).join('')}</div></section>
+      <div><section class="glass"><div class="hrow"><h2>Pipeline</h2></div><div class="funnel">${QST.map(k => `<div><i class="f${qCls(k)}" style="width:${Math.max(28, cnt[k] / mx * 100)}%"><span>${k} · ${cnt[k]}</span></i></div>`).join('')}</div></section>
       <section class="glass"><div class="hrow"><h2>When a quote is won</h2></div><p class="note">Tap <b>Won</b>. The app then offers to add the client to <b>Payments › Collections</b> with the quote amount as the expected amount, and to add a first task.</p></section></div></div>`;
   }
   function qAll() {
@@ -469,9 +470,12 @@ const PCTQ = (() => {
   function setMode(m) {
     mode = m; localStorage.setItem('pc_mod', m);
     document.body.classList.toggle('tqmode', m === 'tasks' || m === 'quotes');
+    document.body.classList.toggle('homemode', m === 'home');
     if (typeof PCHR !== 'undefined' && PCHR.setMode) PCHR.setMode(m === 'hr', true);
     document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mod === m));
     if (m === 'tasks' || m === 'quotes') { $('tqApp').dataset.m = ''; draw(); scrollTo(0, 0) }
+    if (m === 'home' && typeof PCHome !== 'undefined') { PCHome.draw(); scrollTo(0, 0) }
+    if (m === 'pay') scrollTo(0, 0);
   }
   function init(pdb, c) {
     db = pdb; ctx = c;
@@ -485,7 +489,7 @@ const PCTQ = (() => {
     db.collection('settings').onSnapshot(s => {
       S.tasks = {}; S.quotes = {}; S.log = {};
       s.docs.forEach(d => { const id = d.id, v = d.data(); if (id.startsWith('task-')) S.tasks[id] = v; else if (id.startsWith('quote-')) S.quotes[id] = v; else if (id.startsWith('tqlog-')) S.log[id] = v });
-      clearTimeout(tm); tm = setTimeout(() => { ovBox(); if (document.body.classList.contains('tqmode') && !$('tqDlg').classList.contains('on')) draw() }, 60);
+      clearTimeout(tm); tm = setTimeout(() => { ovBox(); if (document.body.classList.contains('tqmode') && !$('tqDlg').classList.contains('on')) draw(); typeof PCHome !== 'undefined' && PCHome.refresh() }, 60);
     }, () => {});
     setInterval(() => { const el = $('tqSync'); if (el && document.body.classList.contains('tqmode')) PCAuth.syncText(db.status(), el) }, 2000);
     const app = $('tqApp');
@@ -513,10 +517,11 @@ const PCTQ = (() => {
     const o = $('tqDlg');
     o.addEventListener('click', e => { if (e.target === o || e.target.closest('[data-tqclose]')) closeDlg() });
     addEventListener('keydown', e => { if (e.key === 'Escape' && o.classList.contains('on')) closeDlg() });
-    if (/[?&]go=tasks/.test(location.search)) { localStorage.setItem('pc_mod', 'tasks'); tabs.tasks = 'board'; history.replaceState(null, '', location.pathname + location.hash) }
-    const saved = localStorage.getItem('pc_mod');
-    if (saved === 'tasks' || saved === 'quotes') setMode(saved);
+    const goT = /[?&]go=tasks/.test(location.search);
+    if (goT) { localStorage.setItem('pc_mod', 'tasks'); tabs.tasks = 'board'; history.replaceState(null, '', location.pathname + location.hash) }
+    // The app always opens on Home, except when a task notification asks for Tasks.
+    setMode(goT ? 'tasks' : 'home');
   }
   // For the Payments overview: open tasks that are overdue or due soon, and follow-ups.
-  return { init, setMode, S, tStats, qStats };
+  return { init, setMode, S, tStats, qStats, tasks, quotes, editTask, editQuote, setStatus, can, mode: () => mode };
 })();
