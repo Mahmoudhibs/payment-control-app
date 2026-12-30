@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#efece6">
+<meta name="theme-color" content="#0d120f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Homevy Control">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Homevy Control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Sofia+Sans+Condensed:wght@600;800&family=Inter:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#eef1f6,#080b14);--ink:light-dark(#0f1420,#eef2fa);--mute:light-dark(#5a6275,#9aa3b8);
@@ -474,6 +474,90 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
 .nav .htools{margin-inline-start:0}
 @media(max-width:600px){.modsw{order:2}.hd{grid-template-columns:110px minmax(0,1fr) 28px}.hrchart b{display:none}}
 @media print{body.hrmode #hrApp{display:block}body.tqmode #tqApp{display:block}}
+/* ===== Glass Sage Dark theme (v45) ===== */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;
+--bg:#0d120f;--ink:#e9ede7;--mute:#9aa49c;--card:rgba(255,255,255,.055);--dark:#18211b;--sand:rgba(255,255,255,.07);
+--glass:rgba(255,255,255,.055);--glass2:rgba(255,255,255,.08);--edge:rgba(255,255,255,.09);--line:rgba(255,255,255,.09);
+--shadow:0 10px 30px rgba(0,0,0,.28);--acc:#8fb08b;--acc2:#c9a56a;--grey:rgba(255,255,255,.18);
+--cream:#e9ede7;--sage:#8fb08b;--sage2:#5f8f63;--gold:#c9a56a;--gold2:#e3c58f;--red:#f28b7d;--redbg:rgba(239,68,68,.16);
+--okbg:rgba(143,176,139,.17);--ok:#b5d4b0;--ambg:rgba(217,170,90,.16);--am:#f0cf8f;--blbg:rgba(110,150,220,.17);--bl:#a9c4f0}
+html{background:var(--bg)}
+body{color:var(--ink);font-family:Inter,"Instrument Sans",system-ui,sans-serif;background:
+ radial-gradient(1100px 700px at 75% -10%,rgba(120,150,110,.22),transparent 60%),
+ radial-gradient(900px 600px at 0% 0%,rgba(201,165,106,.08),transparent 60%),
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 300' preserveAspectRatio='none'%3E%3Cpath d='M0 120 C200 60 380 110 560 70 S900 20 1100 80 S1360 60 1440 40 L1440 300 L0 300Z' fill='%23151c17'/%3E%3Cpath d='M0 200 C240 150 420 190 640 160 S1000 120 1200 180 S1400 170 1440 160 L1440 300 L0 300Z' fill='%23111713'/%3E%3C/svg%3E") bottom/100% 300px no-repeat fixed,
+ var(--bg)}
+h1,h2,.big,.sc b,.mnav h1,#gauge .g2,.gh h2{font-family:Newsreader,Georgia,serif!important;font-weight:400!important;letter-spacing:-.01em}
+h2{font-size:21px}.big{font-size:54px}
+.glass,.card,.row,.chg,.pl{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid var(--edge);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.row:hover{border-color:rgba(255,255,255,.2)}
+button{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.1);color:var(--ink)}
+button:hover{border-color:rgba(255,255,255,.28)}
+button.pri,.navrow #bNew,.hrtabs .tqnew{background:var(--cream)!important;color:#111!important;border-color:var(--cream)!important;box-shadow:none}
+button.pri:hover{background:#fff!important}
+input,select,textarea{background:rgba(255,255,255,.07);color:var(--ink);border-color:rgba(255,255,255,.08)}
+input::placeholder,textarea::placeholder{color:#7d877f}
+select option{color:#111;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--sage)}
+:focus-visible{outline-color:rgba(143,176,139,.6)}
+input[type=checkbox],input[type=radio]{accent-color:var(--sage)!important}
+/* top menu + tabs */
+.modsw{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.08)}
+.modsw button{color:#b9c2bb}.modsw button[aria-pressed=true]{background:var(--cream)!important;color:#111!important}
+.nav .tabbar button,.hrtabs button,.navrow .tabbar button{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08);color:#c4ccc5}
+.nav .tabbar button[aria-selected=true],.hrtabs button[aria-selected=true],.navrow .tabbar button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--cream)!important;color:#111!important;border-color:var(--cream)!important}
+.mnav button{background:rgba(255,255,255,.07)}
+.mtag,.gtag,.k.collected{background:var(--cream);color:#111}
+a.go{background:var(--cream);color:#111}
+.hero a.go{background:var(--cream);color:#111}
+.syncp{color:var(--sage)}.syncp.bad{color:var(--red)}
+/* dark key strips stay dark, sage glow */
+.strip,.trend{background:radial-gradient(700px 260px at 80% 0%,rgba(143,176,139,.22),transparent 70%),radial-gradient(500px 200px at 0% 0%,rgba(201,165,106,.12),transparent 70%),#151d17;border:1px solid rgba(255,255,255,.08);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.sc small{color:var(--gold2)}
+.hero{background:radial-gradient(120% 90% at 75% 10%,#5d6b55 0%,#2c3a2f 45%,#141a16 90%);border:1px solid rgba(255,255,255,.08)}
+.gap,.tag,.k.paid,.wstag{background:var(--okbg);color:var(--ok)}
+.k.update{background:var(--ambg);color:var(--am)}
+.gauge{background:radial-gradient(70% 60% at 50% 62%,rgba(143,176,139,.22) 0%,rgba(143,176,139,.06) 55%,transparent 80%),linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
+#gauge .g1,#gauge .g3{fill:#b9c2bb}
+.blocks i{background:rgba(255,255,255,.1)}.blocks i.on{background:linear-gradient(180deg,#a8c7a3,#6f9a6c)}.blocks i.dk{background:var(--cream)}
+.crows i s{background:var(--cream)}
+.bars2 i s{background:repeating-linear-gradient(90deg,#8fb08b 0 6px,#a8c7a3 6px 8px)}
+.meter i,.prog i{background:linear-gradient(90deg,#c9a56a,#8fb08b)}
+.tleg i.o{background:var(--gold);border-color:var(--gold)}
+/* dialogs, messages */
+.dlg,.quick,body.tabs.qopen #quick{background:#18201a!important;color:var(--ink);border:1px solid rgba(255,255,255,.1)}
+.ovl{background:rgba(0,0,0,.55)}
+.toast{background:var(--cream);color:#111}
+.msg,.hrmsg,.invited,.gpaste{background:var(--ambg);color:var(--am);border-color:rgba(217,170,90,.3)}
+.emptyb{background:rgba(143,176,139,.1);border-color:var(--sage)}
+.btnlink{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.12)!important;color:var(--ink)!important}
+.mrow small{color:var(--mute)}
+/* planned / tags */
+.ptag{background:rgba(255,255,255,.1)}.ptag.soon{background:var(--ambg);color:var(--am)}.ptag.over{background:var(--redbg);color:var(--red)}
+.tkbox h2 .tkn{background:#b42318}
+.plsum .over b,.plh.over{color:var(--red)}.plsum .soon b,.plh.soon{color:var(--am)}
+.pl.over{border-color:rgba(242,139,125,.45);background:rgba(239,68,68,.08)}.pl.soon{border-color:rgba(217,170,90,.4);background:rgba(217,170,90,.07)}
+.hsum div:nth-child(4){background:var(--cream);color:#111;border-color:var(--cream)}.hsum div:nth-child(4) span{color:#4d564f}
+/* report screen keeps white paper */
+.rep{background:#0d120f}.rtip{color:var(--mute)}
+.rddl{background:#18201a}.ro{color:var(--ink)}.ro:hover{background:rgba(255,255,255,.07)}
+/* tasks & quotes */
+.pill.hi{background:var(--redbg);color:var(--red)}.pill.md{background:var(--ambg);color:var(--am)}.pill.lo{background:var(--blbg);color:var(--bl)}
+#tqApp .late{color:var(--red)!important}
+.tcol{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}.tcol.over{outline-color:var(--sage)}
+.tcard{background:rgba(255,255,255,.07)}.tcard:hover{border-color:var(--sage)}
+.av{background:var(--cream);color:#111}
+.tbar{background:rgba(255,255,255,.1)}.tbar i{background:var(--sage)}
+.cit{background:rgba(255,255,255,.08);color:var(--ink)}
+/* HR */
+.ht .neg,.hrform .danger,.ferr{color:var(--red)}
+.ht.wps tr.chg td{background:rgba(217,170,90,.1)}
+.palarm{background:#b42318;color:#fff}.pok{color:var(--ok)}
+.hst.a{background:var(--okbg);color:var(--ok)}.hst.l{background:var(--ambg);color:var(--am)}.hst.x{background:var(--redbg);color:var(--red)}
+.ht.pay td:first-child,.ht.pay th:first-child{background:#19211b}
+#tqApp section.glass{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.03))}
+.tabbar{background:rgba(13,18,15,.7)}
+.hb i.last{background:var(--cream)}
 </style>
 </head>
 <body class="tabs">
@@ -577,7 +661,7 @@ body.hrmode header .navrow,body.hrmode header .top,body.hrmode main.wrap,body.hr
  <div class="hsum" id="hSum"></div>
  <div class="hacts ed"><button class="sm" id="hUpd" type="button">+ Update</button><button class="sm pri" id="hPay" type="button">+ Pay</button><button class="sm" type="button" id="hEdit">Edit details</button></div>
  <h3>Month by month</h3>
- <div class="hleg"><span><i style="background:#1c1917"></i>Balance at month end</span><span><i style="background:#ffb37a"></i>Updates</span><span><i style="background:#f2600c"></i>Paid</span></div>
+ <div class="hleg"><span><i style="background:#e9ede7"></i>Balance at month end</span><span><i style="background:#c9a56a"></i>Updates</span><span><i style="background:#8fb08b"></i>Paid</span></div>
  <div class="hscroll"><svg id="hChart" role="img" aria-label="Balance, updates and payments for each month"></svg></div>
  <h3>Planned payments</h3>
  <div id="hPlans"></div>
@@ -704,7 +788,7 @@ function calc(M){
  const ct={exp:0,got:0,rem:0};for(const c of C){ct.exp+=c.exp;ct.got+=c.got;ct.rem+=c.rem}
  return{P,C,t,ct};
 }
-const PAL=['#f2600c','#ff9a4d','#1c1917','#ffc999','#8a817a'];
+const PAL=['#8fb08b','#c9a56a','#e9ede7','#5f8f63','#6b746e'];
 let wfData=null;
 function render(){
  const {P,C,t,ct}=calc();
@@ -714,7 +798,7 @@ function render(){
  const net=ct.got-t.paid,short=t.bal-net,after=short-ct.rem,pct=(t.open+t.chg)?Math.round(t.paid/(t.open+t.chg)*1000)/10:0;
  renderOv(P,C,t,ct,M,net,short,after,pct);
  // waterfall
- wfData=[['Opening',t.open,0,'#d6cfc4'],['+ Charges',t.chg,t.open,'#ffb37a'],['− Paid',-t.paid,t.open+t.chg,'#1c1917'],['Outstanding',t.bal,0,'#f2600c']];
+ wfData=[['Opening',t.open,0,'#4a544c'],['+ Charges',t.chg,t.open,'#c9a56a'],['− Paid',-t.paid,t.open+t.chg,'#e9ede7'],['Outstanding',t.bal,0,'#8fb08b']];
  $('wfNote').textContent='Amounts in '+cur();
  drawWf();
  // donut
@@ -789,7 +873,7 @@ function renderOv(P,C,t,ct,M,net,short,after,pct){
  $('cCli').innerHTML=`<div class="ch"><span>Clients fully collected</span><a class="go" href="#collections" aria-label="Open collections">↗</a></div><div class="big">${full}<em>/${C.length}</em></div><div class="crows">${cr||'<p class="note">No clients yet.</p>'}</div><div class="cf"><span>Collected to date</span><span>${cu} ${esc(fmtK(toDate))}</span></div>`;
  // still to collect
  const share=ct.exp>0?Math.min(1,Math.max(0,toDate/ct.exp)):0,on=Math.round(share*20);
- $('cRem').innerHTML=`<div class="ch"><span>Still to collect</span><a class="go" href="#collections" aria-label="Open collections">↗</a></div><div class="big"><small>${cu}</small>${esc(fmtK(ct.rem))}${ct.rem>0.005?'<span class="gap">Open</span>':''}</div><div class="blocks" role="img" aria-label="${esc(Math.round(share*100))}% of expected collected">${Array.from({length:20},(_,i)=>`<i class="${i<on?'dk':'on'}"></i>`).join('')}</div><div class="cf"><span>■ collected ${esc(Math.round(share*100))}% · <span style="color:#f2600c">■</span> to collect</span><span>of ${esc(fmtK(ct.exp))}</span></div>`;
+ $('cRem').innerHTML=`<div class="ch"><span>Still to collect</span><a class="go" href="#collections" aria-label="Open collections">↗</a></div><div class="big"><small>${cu}</small>${esc(fmtK(ct.rem))}${ct.rem>0.005?'<span class="gap">Open</span>':''}</div><div class="blocks" role="img" aria-label="${esc(Math.round(share*100))}% of expected collected">${Array.from({length:20},(_,i)=>`<i class="${i<on?'dk':'on'}"></i>`).join('')}</div><div class="cf"><span>■ collected ${esc(Math.round(share*100))}% · <span style="color:#8fb08b">■</span> to collect</span><span>of ${esc(fmtK(ct.exp))}</span></div>`;
  // shortfall
  const sm=Math.max(1,Math.abs(short),Math.abs(after)),pc=v=>Math.max(0,Math.min(100,v/sm*100));
  $('cShort').innerHTML=`<div class="ch"><span>Shortfall after collections</span><a class="go" href="#payees" aria-label="Open payees">↗</a></div><div class="big"><small>${cu}</small>${esc(fmtK(after))}</div><div class="bars2"><div><span>Shortfall today</span><b>${esc(fmt(short))}</b><i><s style="width:${pc(short)}%"></s></i></div><div><span>After collecting the rest</span><b>${esc(fmt(after))}</b><i><s style="width:${pc(after)}%"></s></i></div></div><div class="cf"><span>Outstanding − net cash − still to collect</span></div>`;
@@ -810,13 +894,13 @@ function renderOv(P,C,t,ct,M,net,short,after,pct){
 function drawGauge(){
  if(!gData)return;const {pct,left}=gData,cx=150,cy=124,R=106,r=88,N=50,c=Math.max(0,Math.min(100,+pct||0));
  const pt=(a,rr)=>[cx+rr*Math.cos(a*Math.PI/180),cy-rr*Math.sin(a*Math.PI/180)],ang=v=>210-v/100*240;
- const mix=f=>{const A=[255,179,122],B=[226,72,10];return`rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*f)).join(',')})`};
+ const mix=f=>{const A=[227,197,143],B=[111,154,108];return`rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*f)).join(',')})`};
  let s='';
  for(let i=0;i<=N;i++){const v=i/N*100,a=ang(v),onn=v<=c+1e-9,big=i%10===0;const [x1,y1]=pt(a,big?r-7:r),[x2,y2]=pt(a,R);
-  s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${onn?mix(v/100):'#d9d1c6'}" stroke-width="${big?2.6:1.7}" stroke-linecap="round"/>`;
+  s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${onn?mix(v/100):'rgba(255,255,255,.16)'}" stroke-width="${big?2.6:1.7}" stroke-linecap="round"/>`;
   if(big){const [lx,ly]=pt(a,r-19);s+=`<text class="gl" x="${lx.toFixed(1)}" y="${(ly+3.5).toFixed(1)}" text-anchor="middle">${v}</text>`}}
  const [n1x,n1y]=pt(ang(c),r-4),[n2x,n2y]=pt(ang(c),R+8);
- s+=`<line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#1c1917" stroke-width="2.4" stroke-linecap="round"/><circle cx="${n2x.toFixed(1)}" cy="${n2y.toFixed(1)}" r="4.2" fill="#1c1917"/>`;
+ s+=`<line x1="${n1x.toFixed(1)}" y1="${n1y.toFixed(1)}" x2="${n2x.toFixed(1)}" y2="${n2y.toFixed(1)}" stroke="#e9ede7" stroke-width="2.4" stroke-linecap="round"/><circle cx="${n2x.toFixed(1)}" cy="${n2y.toFixed(1)}" r="4.2" fill="#e9ede7"/>`;
  s+=`<text class="g1" x="${cx}" y="${cy-30}" text-anchor="middle">Paid</text><text class="g2" x="${cx}" y="${cy+18}" text-anchor="middle">${esc(Math.round(+pct||0))}%</text><text class="g3" x="${cx}" y="${cy+66}" text-anchor="middle">${esc(cur())} ${esc(fmtK(left))} still to pay</text>`;
  $('gauge').innerHTML=s;
 }
@@ -831,7 +915,7 @@ function drawTrend(){
  const line=pts.filter(p=>p.v!=null).map(p=>`${x(p.d).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
  s+=`<polyline points="${line}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>`;
  for(const p of pts){if(p.v==null)continue;const X=x(p.d).toFixed(1),Y=y(p.v).toFixed(1);
-  s+=`<line x1="${X}" x2="${X}" y1="${Y}" y2="${H-bot}" stroke="rgba(255,255,255,.22)"/><circle cx="${X}" cy="${Y}" r="${Math.min(4.2,slot/3.2).toFixed(1)}" fill="${p.pay?'#ff7a1a':'#1c1917'}" stroke="${p.pay?'#ff7a1a':'#fff'}" stroke-width="1.6"><title>${esc(p.d)}: ${esc(fmt(p.v))}${p.pay?' (payment made)':''}</title></circle>`}
+  s+=`<line x1="${X}" x2="${X}" y1="${Y}" y2="${H-bot}" stroke="rgba(255,255,255,.22)"/><circle cx="${X}" cy="${Y}" r="${Math.min(4.2,slot/3.2).toFixed(1)}" fill="${p.pay?'#c9a56a':'#151d17'}" stroke="${p.pay?'#c9a56a':'#e9ede7'}" stroke-width="1.6"><title>${esc(p.d)}: ${esc(fmt(p.v))}${p.pay?' (payment made)':''}</title></circle>`}
  const tag=(p,label,light)=>{const X=x(p.d),Y=y(p.v)-16,tw=label.length*6.4+18,bx=Math.min(W-tw-2,Math.max(2,X-tw/2));return `<rect x="${bx.toFixed(1)}" y="${(Y-17).toFixed(1)}" width="${tw.toFixed(1)}" height="21" rx="10.5" fill="${light?'#fff':'rgba(255,255,255,.14)'}"/><text x="${(bx+tw/2).toFixed(1)}" y="${(Y-2.5).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="600" fill="${light?'#1c1917':'#fff'}">${esc(label)}</text>`};
  const real=pts.filter(p=>p.v!=null),pk=real.reduce((a,p)=>p.v>a.v?p:a,real[0]),ls=real[real.length-1];
  if(pk.d!==ls.d&&pk.v>ls.v+0.005)s+=tag(pk,fmtK(pk.v)+' peak',false);
@@ -1128,7 +1212,7 @@ function drawHov(){
  const hi=Math.max(1,...data.map(d=>Math.max(d.bal,d.paid,d.upd))),W=Math.max(260,data.length*70),H=150,b=26,top=20,h=H-b-top,sl=W/data.length,bw=Math.min(18,sl/4);
  const yy=v=>top+h-Math.max(0,v)/hi*h;
  $('hChart').setAttribute('viewBox',`0 0 ${W} ${H}`);$('hChart').style.width=W>520?W+'px':'100%';
- $('hChart').innerHTML=`<line x1="0" x2="${W}" y1="${top+h}" y2="${top+h}" stroke="var(--line)"/>`+data.map((d,i)=>{const cx=i*sl+sl/2;return [['bal',d.bal,'#1c1917',-bw*1.1],['upd',d.upd,'#ffb37a',0],['paid',d.paid,'#f2600c',bw*1.1]].map(([k,v,c,dx])=>`<rect x="${(cx+dx-bw/2).toFixed(1)}" y="${yy(v).toFixed(1)}" width="${bw}" height="${(top+h-yy(v)).toFixed(1)}" rx="3" fill="${c}"><title>${esc(mName(d.m))} · ${k==='bal'?'Balance at month end':k==='upd'?'Updates':'Paid'}: ${esc(fmt(v))}</title></rect>`).join('')+`<text x="${cx.toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(mName(d.m).slice(0,3)+' '+d.m.slice(2,4))}</text><text x="${(cx-bw*1.1).toFixed(1)}" y="${(yy(d.bal)-5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${esc(fmtK(d.bal))}</text>`}).join('');
+ $('hChart').innerHTML=`<line x1="0" x2="${W}" y1="${top+h}" y2="${top+h}" stroke="var(--line)"/>`+data.map((d,i)=>{const cx=i*sl+sl/2;return [['bal',d.bal,'#e9ede7',-bw*1.1],['upd',d.upd,'#c9a56a',0],['paid',d.paid,'#8fb08b',bw*1.1]].map(([k,v,c,dx])=>`<rect x="${(cx+dx-bw/2).toFixed(1)}" y="${yy(v).toFixed(1)}" width="${bw}" height="${(top+h-yy(v)).toFixed(1)}" rx="3" fill="${c}"><title>${esc(mName(d.m))} · ${k==='bal'?'Balance at month end':k==='upd'?'Updates':'Paid'}: ${esc(fmt(v))}</title></rect>`).join('')+`<text x="${cx.toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${esc(mName(d.m).slice(0,3)+' '+d.m.slice(2,4))}</text><text x="${(cx-bw*1.1).toFixed(1)}" y="${(yy(d.bal)-5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)">${esc(fmtK(d.bal))}</text>`}).join('');
  // plans
  const pi=planInfo(p),done=(p.plans||[]).filter(x=>x.done).sort((a,b)=>String(b.paidOn||'').localeCompare(String(a.paidOn||'')));
  const t=today();
