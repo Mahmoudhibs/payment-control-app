@@ -707,6 +707,26 @@ b,strong,th{font-weight:600}
 .hleg3 b{font-size:18px}.hbn b{font-size:50px}
 .big{font-size:48px}
 @media(max-width:640px){.strip .sc b{font-size:20px!important}}
+
+/* ===== Petty cash (v49) ===== */
+#pcApp{display:none}body.pcmode #pcApp{display:block;padding-bottom:60px}
+body.pcmode header .navrow,body.pcmode header .top,body.pcmode main.wrap,body.pcmode #bNew{display:none!important}
+@media print{body.pcmode #pcApp{display:block}}
+#pcApp section.glass{background:var(--card);margin-bottom:18px}#pcApp .hrgrid section.glass{margin-bottom:0}
+.pclock{display:inline-block;margin-inline-start:6px;font-size:12px;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:99px;padding:2px 9px}
+.pcfilt{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.pcfilt select,.pcfilt input{min-height:38px;width:auto;min-width:150px}.pcfilt input{flex:1;min-width:180px}
+.pcwrap{overflow-x:auto}.pct td{vertical-align:top}.pct td small{display:block;color:var(--mute);font-size:12px}.pct th:first-child,.pct td:first-child{width:34px}
+.pct input[type=checkbox],#pcAll{width:18px;height:18px;min-height:0;accent-color:var(--gold);margin:0}
+.pct tr.sel td{background:color-mix(in srgb,var(--gold) 10%,transparent)}
+.pcg{font-size:12px;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);white-space:nowrap}
+.pcin{color:var(--sage)!important;font-weight:600}.pcneg{color:var(--red)!important}
+.pcbar{position:sticky;bottom:10px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,#0d120f 70%,var(--gold) 14%);border:1px solid color-mix(in srgb,var(--gold) 40%,transparent);backdrop-filter:blur(10px)}
+.pcbar b{font-size:22px;font-weight:600}.pcbar .sp{flex:1}.pctip{margin-top:10px}
+.pcclose{display:flex;justify-content:flex-end;margin-top:14px}.pri.gold{background:var(--gold)!important;color:#111!important;border-color:var(--gold)!important}
+.pcact{white-space:nowrap}.pcact .sm{margin-inline-start:4px}.pcbig{font-size:30px;font-weight:600;margin:6px 0}
+.pct .pcm{display:none}
+@media(max-width:640px){.pct thead tr>:nth-child(n+2){display:none}.pct tr>td:nth-child(2),.pct tr>td:nth-child(4),.pct tr>td:nth-child(5),.pct tr>td:nth-child(6){display:none}.pct .pcm{display:block}.pct td:empty{display:none}.pct td.n{white-space:nowrap;font-weight:600}.pcwrap{overflow-x:visible}}
+@media(max-width:640px){.pcfilt select,.pcfilt input{min-width:0;flex:1 1 45%}.pcbar b{font-size:19px}.pcbar .pri{flex:1 1 100%}}
 </style>
 </head>
 <body class="tabs">
@@ -714,7 +734,7 @@ b,strong,th{font-weight:600}
 <header class="wrap">
  <div class="nav">
   <div class="brand"><img src="icons/brand-96.png" alt="" width="40" height="40"><b>Homevy Control</b></div>
-  <div class="modsw" id="modSw" role="group" aria-label="Section" hidden><button type="button" data-mod="home" aria-pressed="false">Home</button><button type="button" data-mod="pay" aria-pressed="true">Payments</button><button type="button" data-mod="hr" aria-pressed="false">HR</button><button type="button" data-mod="tasks" aria-pressed="false">Tasks</button><button type="button" data-mod="quotes" aria-pressed="false">Quotes</button></div>
+  <div class="modsw" id="modSw" role="group" aria-label="Section" hidden><button type="button" data-mod="home" aria-pressed="false">Home</button><button type="button" data-mod="pay" aria-pressed="true">Payments</button><button type="button" data-mod="hr" aria-pressed="false">HR</button><button type="button" data-mod="tasks" aria-pressed="false">Tasks</button><button type="button" data-mod="quotes" aria-pressed="false">Quotes</button><button type="button" data-mod="petty" aria-pressed="false" hidden>Petty cash</button></div>
   <div class="tools htools"><button id="bSearch" class="ib" type="button" aria-label="Search" title="Search (Ctrl+K)"></button><button id="bBell" class="ib" type="button" aria-label="Notifications"></button><button id="bAcct" class="ib av0" type="button">Account</button></div>
  </div>
  <div class="navrow">
@@ -803,10 +823,12 @@ b,strong,th{font-weight:600}
 <section id="homeApp" aria-label="Home"></section>
 <section id="hrApp" aria-label="HR"></section>
 <section id="tqApp" aria-label="Tasks and quotes"></section>
+<section id="pcApp" aria-label="Petty cash"></section>
 </div>
 <div class="ovl" id="srOvl"><div class="dlg wide srdlg" role="dialog" aria-modal="true" aria-label="Search"><div class="srh"><input id="srQ" type="search" placeholder="Search payees, clients, employees, tasks, quotes, cheques" autocomplete="off" aria-label="Search"><button type="button" data-x>Close</button></div><div id="srRes"></div></div></div>
 <div class="ovl" id="bellOvl"><div class="dlg wide srdlg" role="dialog" aria-modal="true" aria-labelledby="bellH"><div class="srh"><h2 id="bellH">Needs attention</h2><button type="button" data-x>Close</button></div><p class="note">Overdue or due today: planned payments, cheques, tasks and quote follow-ups, plus HR documents to renew.</p><div id="bellRes"></div></div></div>
 <div class="ovl" id="tqDlg"><div class="dlg wide hrdlg" role="dialog" aria-modal="true"></div></div>
+<div class="ovl" id="pcDlg"><div class="dlg wide hrdlg" role="dialog" aria-modal="true"></div></div>
 <div class="ovl" id="hrDlg"><div class="dlg wide hrdlg" role="dialog" aria-modal="true"></div></div>
 <div class="ovl" id="ovl"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle"><h2 id="dTitle"></h2><div class="note" id="dSub"></div><form id="dForm" novalidate></form><div class="hist" id="dHist"></div></div></div>
 <div class="ovl" id="hov"><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="hT">
@@ -911,6 +933,7 @@ b,strong,th{font-weight:600}
 <script src="hr.js"></script>
 <script src="tq.js"></script>
 <script src="home.js"></script>
+<script src="petty.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -1595,6 +1618,7 @@ setLay('tabs');
  db=await PCAuth.start();
  try{PCHR.init()}catch(e){console.error(e)}
  try{PCTQ.init(db,{canEdit,who,nm,cur,names:()=>S.settings.names||{},addClient:async c=>{const id=newId(),order=Math.max(0,...S.clients.map(x=>+x.order||0))+1;return (await write('clients/'+id,r=>r.set({name:c.name,due:c.due||'',expected:c.expected,note:c.note,order,month:curM()})))?id:null}})}catch(e){console.error(e)}
+ try{PCPetty.init()}catch(e){console.error(e)}
  try{PCHome.init()}catch(e){console.error(e)}
  setMsg('Loading your data…');
  sub('payees','p');sub('clients','c');sub('moves','m');

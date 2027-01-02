@@ -1,7 +1,7 @@
 /* Homevy Control – connection, sign-in, workspaces (own data or shared with you) and the Account screen. */
 const PCAuth = (() => {
   const $ = id => document.getElementById(id);
-  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '48';
+  const CFG_KEY = 'pc_cfg', WS_KEY = 'pc_ws', APP_VER = '49';
   const valid = c => c && typeof c.url === 'string' && /^https:\/\/[^\s/]+\/?$/.test(c.url) && typeof c.key === 'string' && c.key.trim().length > 20;
   let sb = null, cfg = null, db = null, me = null, myEmail = '', shares = [], ws = null, teamReady = false;
   const appLink = () => location.origin + location.pathname;
@@ -37,7 +37,8 @@ const PCAuth = (() => {
 
   // Which data to show: your own, or data someone shared with you.
   async function loadShares() {
-    let { data, error } = await sb.from('pc_members').select('owner,owner_email,role,hr').eq('email', myEmail);
+    let { data, error } = await sb.from('pc_members').select('owner,owner_email,role,hr,pc').eq('email', myEmail);
+    if (error) ({ data, error } = await sb.from('pc_members').select('owner,owner_email,role,hr').eq('email', myEmail));
     if (error) ({ data, error } = await sb.from('pc_members').select('owner,owner_email,role').eq('email', myEmail));
     if (error) { teamReady = false; return [] }
     teamReady = true;
@@ -230,11 +231,13 @@ const PCAuth = (() => {
     };
   }
 
-  let hrCol = false;
+  let hrCol = false, pcCol = false;
   async function loadTeam() {
     if (!teamReady) { showTeamSetup(); return }
     $('aInvForm').hidden = false;
-    let { data, error } = await sb.from('pc_members').select('email,role,hr').eq('owner', me.id).order('email');
+    let { data, error } = await sb.from('pc_members').select('email,role,hr,pc').eq('owner', me.id).order('email');
+    pcCol = !error;
+    if (error) ({ data, error } = await sb.from('pc_members').select('email,role,hr').eq('owner', me.id).order('email'));
     hrCol = !error;
     if (error) ({ data, error } = await sb.from('pc_members').select('email,role').eq('owner', me.id).order('email'));
     if (error) { $('aMembers').innerHTML = '<p class="note">Could not load your team (' + esc(error.message) + ').</p>'; return }
@@ -252,6 +255,7 @@ const PCAuth = (() => {
     $('aMembers').innerHTML = `<div class="mrow"><span><b>${esc(nameOf(myEmail))}</b><small>${esc(myEmail)} · you, owner</small></span><input class="nm" data-name="${esc(myEmail)}" value="${esc(names[myEmail] || '')}" placeholder="Admin" aria-label="Your name"></div>` + (data.length ? data.map(m => `<div class="mrow"><span title="${esc(m.email)}"><b>${esc(names[m.email] || 'No name yet')}</b><small>${esc(m.email)}</small></span><input class="nm" data-name="${esc(m.email)}" value="${esc(names[m.email] || '')}" placeholder="Name" aria-label="Name for ${esc(m.email)}">
       <select data-role="${esc(m.email)}" aria-label="Access for ${esc(m.email)}"><option value="view"${m.role === 'view' ? ' selected' : ''}>View only</option><option value="edit"${m.role === 'edit' ? ' selected' : ''}>Can edit</option></select>
       ${hrCol ? `<select data-hr="${esc(m.email)}" aria-label="HR access for ${esc(m.email)}"><option value="none"${(m.hr || 'none') === 'none' ? ' selected' : ''}>HR: no access</option><option value="view"${m.hr === 'view' ? ' selected' : ''}>HR: view</option><option value="edit"${m.hr === 'edit' ? ' selected' : ''}>HR: edit</option></select>` : ''}
+      ${pcCol ? `<select data-pcx="${esc(m.email)}" aria-label="Petty cash access for ${esc(m.email)}"><option value="none"${(m.pc || 'none') === 'none' ? ' selected' : ''}>Petty cash: no access</option><option value="view"${m.pc === 'view' ? ' selected' : ''}>Petty cash: view</option><option value="edit"${m.pc === 'edit' ? ' selected' : ''}>Petty cash: edit</option></select>` : ''}
       <button class="sm" type="button" data-rm="${esc(m.email)}">Remove</button></div>`).join('')
       : '<p class="note">Nobody else has access yet.</p>');
   }
@@ -294,6 +298,8 @@ const PCAuth = (() => {
       const ni = e.target.closest('input[data-name]');
       if (ni) { const r = await saveName(ni.dataset.name, ni.value); $('aMsg').textContent = r; return }
       const h = e.target.closest('select[data-hr]');
+      const px = e.target.closest('select[data-pcx]');
+      if (px) { const { error } = await sb.from('pc_members').update({ pc: px.value }).eq('owner', me.id).eq('email', px.dataset.pcx); $('aMsg').textContent = error ? 'Could not change petty cash access (' + error.message + ').' : nameOf(px.dataset.pcx) + ': petty cash access is now “' + ({ none: 'no access', view: 'view', edit: 'edit' }[px.value]) + '”. They see it after reopening the app.'; return }
       if (h) { const { error } = await sb.from('pc_members').update({ hr: h.value }).eq('owner', me.id).eq('email', h.dataset.hr); $('aMsg').textContent = error ? 'Could not change HR access (' + error.message + ').' : nameOf(h.dataset.hr) + ': HR access is now “' + ({ none: 'no access', view: 'view', edit: 'edit' }[h.value]) + '”. They see it after reopening the app.'; return }
       const s = e.target.closest('select[data-role]'); if (!s) return;
       const { error } = await sb.from('pc_members').upsert({ owner: me.id, owner_email: myEmail, email: s.dataset.role, role: s.value });
@@ -414,6 +420,12 @@ const PCAuth = (() => {
     const sh = shares.find(x => x.owner === ws.owner);
     return sh && (sh.hr === 'view' || sh.hr === 'edit') ? sh.hr : 'none';
   };
+  const pcAccess = () => {
+    if (!ws) return 'none';
+    if (ws.role === 'owner') return 'owner';
+    const sh = shares.find(x => x.owner === ws.owner);
+    return sh && (sh.pc === 'view' || sh.pc === 'edit') ? sh.pc : 'none';
+  };
   const conn = () => ({ sb, uid: me && me.id, owner: ws && ws.owner, email: myEmail, cfg });
-  return { start, wireAcct, openImport, isOwner, email, setNames, nameOf, hrAccess, conn, syncText };
+  return { start, wireAcct, openImport, isOwner, email, setNames, nameOf, hrAccess, pcAccess, conn, syncText };
 })();

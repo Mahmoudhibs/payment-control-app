@@ -472,10 +472,11 @@ const PCTQ = (() => {
     document.body.classList.toggle('tqmode', m === 'tasks' || m === 'quotes');
     document.body.classList.toggle('homemode', m === 'home');
     if (typeof PCHR !== 'undefined' && PCHR.setMode) PCHR.setMode(m === 'hr', true);
+    if (typeof PCPetty !== 'undefined' && PCPetty.setMode) PCPetty.setMode(m === 'petty');
     document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mod === m));
     if (m === 'tasks' || m === 'quotes') { $('tqApp').dataset.m = ''; draw(); scrollTo(0, 0) }
     if (m === 'home' && typeof PCHome !== 'undefined') { PCHome.draw(); scrollTo(0, 0) }
-    if (m === 'pay') scrollTo(0, 0);
+    if (m === 'pay' || m === 'petty') scrollTo(0, 0);
   }
   function init(pdb, c) {
     db = pdb; ctx = c;
@@ -484,6 +485,7 @@ const PCTQ = (() => {
     if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.go === 'tasks') { tabs.tasks = 'board'; setMode('tasks') } });
     const sw = $('modSw'); sw.hidden = false;
     const hrB = sw.querySelector('[data-mod=hr]'); if (hrB) hrB.hidden = PCAuth.hrAccess() === 'none';
+    const pcB = sw.querySelector('[data-mod=petty]'); if (pcB) pcB.hidden = !PCAuth.pcAccess || PCAuth.pcAccess() === 'none';
     sw.addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) setMode(b.dataset.mod) });
     let tm = 0;
     db.collection('settings').onSnapshot(s => {
